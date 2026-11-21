@@ -39,6 +39,25 @@ _dot_require_repo() {
 	return 1
 }
 
+# Generate the recovery README inside the bare repo. Never overwrites: the
+# file is a safety net for the "lost everything" scenario, so a user edit
+# must survive every later run.
+_dotfiles_generate_readme() {
+	local template_dir template
+	template_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+	template="$template_dir/dotfiles-README.md"
+
+	if [ -f "$_DOTFILES_DIR/README.md" ]; then
+		return 0
+	fi
+	if [ ! -f "$template" ]; then
+		echo "Warning: dotfiles-README.md template not found at $template" >&2
+		return 1
+	fi
+	cp "$template" "$_DOTFILES_DIR/README.md"
+	echo "Generated $_DOTFILES_DIR/README.md (recovery instructions)"
+}
+
 # ---- Init (no repo required) -------------------------------------------
 
 dotfiles-init() {
@@ -81,6 +100,9 @@ dotfiles-init() {
 
 	# First push must not require manual upstream setup
 	_dot_git config push.autoSetupRemote true
+
+	# Recovery README: generated only if missing, never overwrites
+	_dotfiles_generate_readme
 
 	echo "Dotfiles bare repo initialized at $_DOTFILES_DIR"
 	echo "Primary remote: $primary"
@@ -133,6 +155,9 @@ dotfiles-restore() {
 	fi
 
 	_dot_git config status.showUntrackedFiles no
+
+	# Recovery README: generated only if missing, never overwrites
+	_dotfiles_generate_readme
 
 	echo "Dotfiles restored from $url"
 	echo "Configs are now live in \$HOME. Run 'myflec changes' to verify."
