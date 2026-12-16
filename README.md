@@ -328,6 +328,50 @@ moves it): restore it from your password manager first.
 sockets are excluded from the archive: the first two travel in the plaintext
 backup, the rest is runtime state.
 
+### Partial restore and oops recovery
+
+You do not have to restore everything to get one file back.
+
+**One config file, from the dotfiles repo** (configs are tracked in clear
+text, so git history is enough):
+
+```bash
+# see every version of a file
+dot log --oneline -- .gitconfig.d/github
+
+# print the version from the last commit
+dot show HEAD:.gitconfig.d/github
+
+# print the version from before a given commit
+dot show <commit>~1:.gitconfig.d/github
+
+# restore it in place
+dot checkout <commit> -- .gitconfig.d/github
+```
+
+**One key file, from a keys archive** (the archive is age-encrypted, the
+identity file is required):
+
+```bash
+# list what is inside without extracting
+age -d -i ~/.config/age/ssh-keys-backup.key \
+    ~/projets/logout/ssh-keys-backup/ssh-keys-<date>.tar.gz.age \
+    | tar -tzf -
+
+# extract one file into a temp directory (never straight into ~/.ssh)
+mkdir -p /tmp/keys-restore && cd /tmp/keys-restore
+age -d -i ~/.config/age/ssh-keys-backup.key \
+    ~/projets/logout/ssh-keys-backup/ssh-keys-<date>.tar.gz.age \
+    | tar -xz --wildcards '*/config.d/*'
+
+# review, then move by hand into ~/.ssh/
+```
+
+**Everything is wrong, roll back the whole `$HOME` config**: rerun
+`myflec restore <url>`. It refuses to overwrite silently: conflicting
+files are backed up to `~/.local/state/myflec-backup/<date>/` first, the
+path is printed, and you diff before deciding.
+
 ## Tools
 
 ### Quick reference
