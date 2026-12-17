@@ -1,5 +1,7 @@
 # ~/.bashrc.d/python.bash
-# Python and Pip aliases with dynamic virtual environment management
+# Python and Pip aliases with dynamic virtual environment management.
+# Everything calls python3: Debian and Ubuntu ship no 'python' command
+# (outside a venv or mise), python3 exists everywhere.
 
 # PYTHONHOME breaks embedded interpreters: vim/neovim link the system
 # libpython but then load the foreign stdlib, whose lib-dynload is
@@ -14,8 +16,8 @@ fi
 alias py='python3'           # Default to Python 3
 alias py3='python3'          # Explicit Python 3
 alias ipy='ipython'          # Launch IPython
-alias pyv='python --version' # Show Python version
-alias pywhich='which python' # Find Python executable
+alias pyv='python3 --version' # Show Python version
+alias pywhich='type -a python3' # Find Python executables
 
 # Pip package management (fallback when mise is not available)
 if ! _myflec_has mise; then
@@ -35,7 +37,7 @@ venv() {
 		echo "Usage: venv <env_name>"
 		return 1
 	fi
-	python -m venv "$1" && echo "Virtual environment '$1' created."
+	python3 -m venv "$1" && echo "Virtual environment '$1' created."
 }
 
 act() {
@@ -87,11 +89,11 @@ if _myflec_has poetry; then
 fi
 
 # Running & debugging
-alias pyrun='python main.py'    # Run main.py
-alias pydebug='python -m pdb'   # Start Python debugger
-alias pytime='python -m timeit' # Run time performance tests
+alias pyrun='python3 main.py'    # Run main.py
+alias pydebug='python3 -m pdb'   # Start Python debugger
+alias pytime='python3 -m timeit' # Run time performance tests
 
 # Miscellaneous
 alias pydeps='pipdeptree'                    # Show dependency tree
 alias pyclean="find . -name '*.pyc' -delete" # Remove Python cache files
-alias pyshell='python -m code'               # Start interactive Python shell
+alias pyshell='python3 -m code'              # Start interactive Python shell
