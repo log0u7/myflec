@@ -97,3 +97,31 @@ fake_mise() {
     MODULE=nodejs.bash CHECK='echo "$NODE_OPTIONS"' run _in_module
     [ "$output" = --no-warnings ]
 }
+
+# npm stand-in: `npm completion bash` only, the call nodejs.bash makes
+fake_npm() {
+    mkdir -p "$TEST_SANDBOX/bin"
+    printf '#!/bin/sh\n[ "$1 $2" = "completion bash" ] || { echo "npm stand-in: unsupported: $*" >&2; exit 2; }\n' >"$TEST_SANDBOX/bin/npm"
+    chmod +x "$TEST_SANDBOX/bin/npm"
+}
+
+@test "nodejs: with mise, npm keeps its own prefix" {
+    unset NPM_CONFIG_PREFIX
+    fake_npm
+    fake_mise
+    TOOLS_PATH="$TEST_SANDBOX/bin" MODULE=nodejs.bash \
+        CHECK='echo "${NPM_CONFIG_PREFIX:-unset}|$PATH"' run _in_module
+    [ "$output" = "unset|$TEST_SANDBOX/bin" ]
+}
+
+@test "nodejs: a system npm gets the user prefix, a preset one wins" {
+    unset NPM_CONFIG_PREFIX
+    fake_npm
+    TOOLS_PATH="$TEST_SANDBOX/bin" MODULE=nodejs.bash \
+        CHECK='echo "$NPM_CONFIG_PREFIX|$PATH"' run _in_module
+    [ "$output" = "$HOME/.npm-global|$HOME/.npm-global/bin:$TEST_SANDBOX/bin" ]
+    export NPM_CONFIG_PREFIX=/opt/npm
+    TOOLS_PATH="$TEST_SANDBOX/bin" MODULE=nodejs.bash \
+        CHECK='echo "$NPM_CONFIG_PREFIX|$PATH"' run _in_module
+    [ "$output" = "/opt/npm|/opt/npm/bin:$TEST_SANDBOX/bin" ]
+}

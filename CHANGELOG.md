@@ -96,6 +96,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - bash < 5.2 printed `patsub_replacement: invalid shell option name` at
   every start
 - A preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
+- nodejs: `NPM_CONFIG_PREFIX=~/.npm-global` was forced even when mise
+  manages Node, so `npm install -g` left the mise Node, and
+  `~/.npm-global/bin` (with an npm of its own, once installed there) came
+  first on `PATH`. It is now set only for a system npm, without mise, and
+  a preset value wins. With mise: `mise use -g npm:<package>`; move what
+  `~/.npm-global` holds there, then delete it
 - fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
   without bat
 - `dip` printed nothing for containers on user-defined networks,
