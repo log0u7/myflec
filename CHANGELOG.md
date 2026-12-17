@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ssh.bash: the SSH agent cascade - keep an already-exported
+  `SSH_AUTH_SOCK` (platform agent), point shells at the systemd user
+  socket when present, fall back to `keychain --eval --no-gui` when
+  installed. The per-shell `eval ssh-agent` and the `.bash_logout` kill
+  are gone: one shared agent per host, no kill on exit.
+- SSH.md: the one-time install of the systemd user agent unit and the
+  keychain note for hosts without systemd.
+- tests/: a bats suite covering the agent cascade, run by a new CI job.
+
 ## [0.8.0] - 2026-11-21
 
 ### Added

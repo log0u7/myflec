@@ -395,3 +395,68 @@ ssh -T git@gitlab.com
 - `notabug.org` has no SSH-over-443 (443 is its web server only): it stays
   on port 22 and is reachable only from networks where port 22 passes. An
   HTTPS + Gitea token is the candidate fallback if needed.
+
+## SSH agent (headless)
+
+### Purpose
+
+`ssh.bash` wires the shell environment to an SSH agent without ever
+starting one per shell. The agent lifecycle belongs to the host, not to
+the shell: a shared agent keeps one process per host, survives shell
+exits, and removes the old `.bash_logout` kill (which was racy: closing
+one shell killed the agent other shells were using).
+
+### Usage
+
+The module resolves the agent in priority order:
+
+1. `SSH_AUTH_SOCK` already exported (GUI keyring, WSL agent, platform
+   unit): kept as-is, nothing to do.
+2. systemd user session with the fixed socket: shells are pointed at
+   `$XDG_RUNTIME_DIR/ssh-agent.socket`.
+3. `keychain` installed: `keychain --eval --no-gui --quiet` starts or
+   reattaches the agent and emits the environment; no keys are passed,
+   load them on demand with `fSshAdd`.
+4. Nothing matches: no agent is started (a desktop keyring covers GUI
+   hosts; on a headless host, install keychain).
+
+### One-time install: systemd user agent
+
+On hosts with a systemd user session, install the agent once (not per
+shell):
+
+```ini
+# ~/.config/systemd/user/ssh-agent.service
+[Unit]
+Description=SSH key agent
+
+[Service]
+ExecStart=/usr/bin/ssh-agent -a %t/ssh-agent.socket -D
+
+[Install]
+WantedBy=default.target
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now ssh-agent
+```
+
+If background jobs (cron, CI runners) need the agent without an active
+login session: `loginctl enable-linger $USER`.
+
+### One-time install: keychain (no systemd)
+
+On hosts without a systemd user session, install `keychain` and let the
+module pick it up: the agent is started on the first shell and reattached
+by every later one. `--no-gui` forces TTY prompts, never DISPLAY or
+SSH_ASKPASS.
+
+### Internals
+
+- The socket check is a `-S` test on the file: cheap per shell, and the
+  runtime dir is tmpfs so stale sockets die at boot.
+- `keychain` runs without key names: starting the agent never prompts;
+  loading keys stays a deliberate `fSshAdd` call.
+- Do not add a second `eval "$(ssh-agent)"` anywhere: two agents with a
+  flipping `SSH_AUTH_SOCK` is the failure mode this module removes.

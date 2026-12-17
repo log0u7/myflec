@@ -189,6 +189,9 @@ done
 # Static analysis (follows source via -x, suppression in .shellcheckrc)
 shellcheck -x .bashrc.d/*.bash .bashrc.d/loader
 
+# Module behavior tests (bats suite)
+bats --tap tests/
+
 # Smoke test (must exit 0)
 HOME=$PWD bash -c '. .bashrc.d/loader'
 
@@ -205,6 +208,13 @@ ssh -F .ssh/config -G gitlab.com
 # deploy use `myflec deploy` (dry run, backup, post-checks).
 rsync -avn --exclude-from 'myflec.exclude.lst' ./ /tmp/myflec-dryrun/
 ```
+
+## Test coverage policy
+
+Write a behavior test when a silent regression would cost more than ten
+minutes to diagnose (environment wiring, the backup/restore contracts).
+The bats suite lives in `tests/`; keep it running on every host the CI
+supports (python3 is available on ubuntu-latest for socket fixtures).
 
 ## Commits
 

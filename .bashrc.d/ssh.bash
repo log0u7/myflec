@@ -1,10 +1,21 @@
 # ~/.bashrc.d/ssh.bash
 
-# Launch ssh-agent
-#[[ ! "${SSH_AGENT_PID}" || -z "${SSH_AGENT_PID}" ]] && { eval $(ssh-agent)&>/dev/null; }
-
-### Dont forget to add this to your .bash_logout :
-### [[ "${SSH_AGENT_PID}" && -n "${SSH_AGENT_PID}" ]] && { kill -9 $SSH_AGENT_PID; }
+# SSH agent: myflec only wires the shell env. The agent lifecycle belongs
+# to the host:
+#   - SSH_AUTH_SOCK already exported (GUI keyring, WSL agent, platform
+#     unit): keep it, nothing to do here.
+#   - systemd user session: point shells at the fixed socket; the agent
+#     itself is a user unit (one-time install, see SSH.md).
+#   - keychain installed: let it start or reattach the agent (idempotent,
+#     pidfiles under ~/.keychain); no keys passed here, load them with
+#     fSshAdd on demand.
+#   - none of the above (no systemd, no keychain): GUI keyring on a
+#     desktop host, or install keychain on a headless one.
+if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] &&     [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]; then
+    export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+elif _myflec_has keychain; then
+    eval "$(keychain --eval --no-gui --quiet)"
+fi
 
 # ssh-add
 fSshAdd(){
