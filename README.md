@@ -64,6 +64,12 @@ git clone https://github.com/log0u7/myflec ~/myflec
 bash ~/myflec/install.sh -C ~/myflec
 ```
 
+### Requirements
+
+Linux with Bash 4.4 or later (CI tests Bash 5), `git`, `rsync` and `tar`.
+The loader hooks into a Debian-style `~/.bashrc`; on Fedora and RHEL, see
+[Troubleshooting](#troubleshooting).
+
 ### What the installer does
 
 - checks that `git`, `rsync` and `tar` are available;
@@ -358,9 +364,9 @@ moves it): restore it from your password manager first.
 
 ### What stays out
 
-`known_hosts`, `known_hosts.old`, `authorized_keys` and the `cm-*` control
-sockets are excluded from the archive: the first two travel in the plaintext
-backup, the rest is runtime state.
+The archive leaves out `known_hosts`, `known_hosts.old` and
+`authorized_keys`, which hold no secret and can travel in the plaintext
+backup, and the `cm-*` control sockets, which are runtime state.
 
 ### Partial restore and oops recovery
 
@@ -389,22 +395,24 @@ identity file is required):
 ```bash
 # list what is inside without extracting
 age -d -i ~/.config/age/ssh-keys-backup.key \
-    ~/projets/logout/ssh-keys-backup/ssh-keys-<date>.tar.gz.age \
+    ~/.local/share/myflec/keys-backup/ssh-keys-<date>.tar.gz.age \
     | tar -tzf -
 
-# extract one file into a temp directory (never straight into ~/.ssh)
-mkdir -p /tmp/keys-restore && cd /tmp/keys-restore
+# extract one key into a private temp directory (never straight into ~/.ssh)
+cd "$(mktemp -d)"
 age -d -i ~/.config/age/ssh-keys-backup.key \
-    ~/projets/logout/ssh-keys-backup/ssh-keys-<date>.tar.gz.age \
-    | tar -xz --wildcards '*/config.d/*'
+    ~/.local/share/myflec/keys-backup/ssh-keys-<date>.tar.gz.age \
+    | tar -xzf - .ssh/github.com_perso_ed25519
 
 # review, then move by hand into ~/.ssh/
 ```
 
-**Everything is wrong, roll back the whole `$HOME` config**: rerun
-`myflec restore <url>`. It refuses to overwrite silently: conflicting
-files are backed up to `~/.local/state/myflec-backup/<date>/` first, the
-path is printed, and you diff before deciding.
+**Everything is wrong, roll back the whole `$HOME` config** to the last
+backup: `dot stash` puts every tracked file back to its last committed
+version and keeps your current changes aside (`dot stash pop` brings them
+back). To go back further, find the commit with `dot log`, then
+`dot checkout <commit> -- <path>`. `myflec restore` is for a new machine:
+it refuses to run while `~/.dotfiles` exists.
 
 ## Tools
 
@@ -488,7 +496,7 @@ order, then starts Starship.
 | `glow`, `mdq`, `yq`, `jq`, `docker` | Docker-run tools and Docker aliases |
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
-| `ssh.bash` | Key generation (`sshkg`, `sshadd`) |
+| `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`) |
 | `vim.bash`, `byobu.bash`, `opencode.bash` | Editor, multiplexer, AI agent env |
 
 `.bash_aliases` is sourced by the stock Debian/Ubuntu `.bashrc` and kept
