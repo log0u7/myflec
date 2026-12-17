@@ -802,8 +802,11 @@ _myflec_remote() {
 _myflec_update_check() {
 	local _base="$1" _out="$2" _repo="" _n=0
 	mkdir -p "${_out%/*}" || return 1
-	# Give up on a stalled mirror instead of hanging in the background
+	# Give up on a stalled mirror instead of hanging in the background, and
+	# never prompt (an ssh MYFLEC_URL would ask for a passphrase or a host
+	# key on the terminal)
 	export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=15
+	export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes"
 	if _myflec_fetch; then
 		git -C "$_repo" cat-file -e "$_base^{commit}" 2>/dev/null &&
 			_n="$(git -C "$_repo" rev-list --count --no-merges "$_base..HEAD" -- .bashrc.d)"
@@ -829,7 +832,7 @@ _myflec_update_notice() {
 		echo "myflec: update available ($_n change(s) since ${_base:0:7}), run 'myflec update'" >&2
 	fi
 	if [ -z "$(find "$_dir/update-check" -mmin -1440 2>/dev/null)" ]; then
-		(_myflec_update_check "$_base" "$_dir/update-check" >/dev/null 2>&1 &)
+		(_myflec_update_check "$_base" "$_dir/update-check" </dev/null >/dev/null 2>&1 &)
 	fi
 	return 0
 }
