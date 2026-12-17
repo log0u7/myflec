@@ -39,7 +39,7 @@ fMyflec() {
 
 	case "$_cmd" in
 	status)
-		_myflec_status "$_dir"
+		_myflec_status "$_dir" "${2:-}"
 		;;
 	reload)
 		if [ "${2:-}" = "--full" ]; then
@@ -117,7 +117,7 @@ _myflec_help() {
 Usage: myflec <command>
 
 Modules:
-  status                  List all loaded modules
+  status [--modules]      State summary; add the loaded modules list
   reload [--full]         Re-source modules (--full: the whole loader)
 
 Install and update (MyFlec -> $HOME, online by default):
@@ -167,32 +167,105 @@ Notes:
 EOF
 }
 
+# Pluralize a count: "1 core" / "7 cores". Third arg = irregular plural.
+_myflec_plural() {
+	local _n="$1" _one="$2" _many="${3:-${2}s}"
+	if [ "$_n" -eq 1 ]; then
+		echo "$_n $_one"
+	else
+		echo "$_n $_many"
+	fi
+}
+
 _myflec_status() {
-	local _dir="$1"
-	local _core=0 _tools=0 _f _name _kind
+	local _dir="$1" _show_modules="${2:-}"
+	local _f _name _kind _core=0 _tools=0
+	local _total_aliases=${#_MYFLEC_ALIASES[@]}
 
-	echo "MyFlec modules ($_dir)"
-	echo ""
+	# update: the deployed commit vs the background update check
+	local _state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec"
+	local _update="up to date"
+	if [ -r "$_state_dir/deployed" ] && [ -r "$_state_dir/update-check" ]; then
+		local _base _b _h _n
+		_base="$(<"$_state_dir/deployed")"
+		read -r _b _h _n <"$_state_dir/update-check" 2>/dev/null || true
+		if [ "${_b:-}" = "$_base" ] && [ "${_n:-0}" -gt 0 ]; then
+			_update="$_n change(s) available, run: myflec update"
+		fi
+	fi
 
+	# agent: the cascade resolution (ssh.bash)
+	local _agent="none"
+	declare -F _myflec_ssh_agent_state >/dev/null && _agent="$(_myflec_ssh_agent_state)"
+
+	# dotfiles: the bare backup repo state
+	local _dot="$HOME/.dotfiles" _dot_state="not initialized"
+	if [ -d "$_dot" ]; then
+		local _remotes _clean="clean"
+		_remotes=$(git -C "$_dot" remote 2>/dev/null | wc -l)
+		[ -n "$(git -C "$_dot" status --porcelain 2>/dev/null)" ] && _clean="dirty"
+		_dot_state="$_dot ($_remotes remotes, $_clean)"
+	fi
+
+	# keysbackup: the archive state via the module own config loader
+	local _kb="unconfigured"
+	if declare -F _keysbackup_load_config >/dev/null; then
+		_keysbackup_load_config
+		if [ -n "${_keysbackup_recipient:-}" ]; then
+			local _archives _last
+			_keysbackup_dest="" _keysbackup_recipient=""
+			_keysbackup_load_config
+			# shellcheck disable=SC2012
+			_archives=$(ls "$_keysbackup_dest"/*.age 2>/dev/null | wc -l)
+			# shellcheck disable=SC2012
+			_last=$(ls -t "$_keysbackup_dest"/*.age 2>/dev/null | head -1)
+			if [ -n "$_last" ]; then
+				_kb="$(_myflec_plural "$_archives" archive) (last $(date -r "$_last" +%Y-%m-%d))"
+			else
+				_kb="ready (no archive yet)"
+			fi
+		fi
+	fi
+
+	# counts
 	while IFS= read -r _f; do
 		_name="$(basename "$_f" .bash)"
 		case "$_name" in
-		_*)
-			_kind=core
-			_core=$((_core + 1))
-			;;
-		*)
-			_kind=tool
-			_tools=$((_tools + 1))
-			;;
+		_*) _core=$((_core + 1)) ;;
+		*) _tools=$((_tools + 1)) ;;
 		esac
-		printf "  %-4s  %s\n" "$_kind" "${_name#_}"
 	done < <(_myflec_modules "$_dir")
 
+	# version: best-effort from the online cache (the deployed state does
+	# not carry a version)
+	local _version=""
+	local _cache="${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo"
+	[ -d "$_cache" ] && _version=$(git -C "$_cache" describe --tags --abbrev=0 2>/dev/null)
+	if [ -n "$_version" ]; then
+		echo "MyFlec $_version ($_dir)"
+	else
+		echo "MyFlec ($_dir)"
+	fi
 	echo ""
-	echo "$((_core + _tools)) modules ($_core core, $_tools tool)"
-}
+	printf "%-16s%s\n" "update" "$_update"
+	printf "%-16s%s ($(_myflec_plural "$_core" core), $(_myflec_plural "$_tools" tool))\n" "modules" "$((_core + _tools))"
+	printf "%-16s%s defined\n" "aliases" "$_total_aliases"
+	printf "%-16s%s\n" "agent" "$_agent"
+	printf "%-16s%s\n" "dotfiles" "$_dot_state"
+	printf "%-16s%s\n" "keysbackup" "$_kb"
 
+	if [ -n "$_show_modules" ]; then
+		echo ""
+		while IFS= read -r _f; do
+			_name="$(basename "$_f" .bash)"
+			case "$_name" in
+			_*) _kind=core ;;
+			*) _kind=tool ;;
+			esac
+			printf "%s  %s\n" "$_kind" "${_name#_}"
+		done < <(_myflec_modules "$_dir")
+	fi
+}
 # Unset previously tracked myflec aliases (preserves user aliases)
 _myflec_unset_aliases() {
 	local _a

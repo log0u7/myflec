@@ -144,7 +144,8 @@ left untouched.
 
 | Command | What it does |
 |---|---|
-| `myflec status` | List loaded modules (core then tool) |
+| `myflec status` | State summary: update, modules, aliases, agent, dotfiles, keysbackup |
+| `myflec status --modules` | The same summary, plus the loaded modules list |
 | `myflec reload [--full]` | Re-source modules in the current shell (`--full`: the whole loader) |
 | `myflec deploy [-C repo] [--yes]` | Install everything into `$HOME` (dry run, confirm, backup, checks) |
 | `myflec update [-C repo] [--yes]` | Update `~/.bashrc.d`, keeping your changes |
@@ -162,6 +163,34 @@ left untouched.
 | `myflec keys-backup [message]` | Seal `~/.ssh` in an age archive, commit and push it |
 | `myflec keys-restore <archive> [--force]` | Decrypt a keys archive into `$HOME` |
 | `myflec help` | Show help |
+
+### Status output
+
+`myflec status` shows a state summary, one line per concern (labels are
+padded, values read-only):
+
+```text
+MyFlec 0.9.0 (/home/logout/.bashrc.d)
+
+update          up to date
+modules         33 (7 cores, 26 tools)
+aliases         184 defined
+agent           platform agent (SSH_AUTH_SOCK kept)
+dotfiles        ~/.dotfiles (3 remotes, clean)
+keysbackup      2 archives (last 2026-12-16)
+```
+
+- `update`: `up to date`, or the pending change count with the exact
+  command to run.
+- `agent`: the wiring the cascade resolved - `platform agent
+  (SSH_AUTH_SOCK kept)`, `systemd socket`, `keychain` or `none` (see
+  [SSH keys backup](#ssh-keys-backup) section notes and SSH.md).
+- `keysbackup`: `N archives (last date)`, `ready (no archive yet)` when
+  the config is set but nothing was sealed yet, or `unconfigured`.
+- `dotfiles`: the bare backup repo state.
+
+The loaded modules list ships with the summary using
+`myflec status --modules`.
 
 `myflec reload` keeps shell hooks intact. Use `--full` only after changing
 the loader or `_myflec.bash` itself (hooks may then accumulate, a new shell
