@@ -133,10 +133,12 @@ ssh -F /tmp/ssh_config -G github.com-work
 ssh -F /tmp/ssh_config -G gitlab.com
 ```
 
-For rsync deployment changes, do a dry run:
+For rsync deployment changes, do a dry run on the tracked files (deploy
+ships the committed state, never untracked files of the working tree):
 
 ```bash
-rsync -avn --exclude-from 'myflec.exclude.lst' ./ /tmp/myflec-dryrun/
+src="$(mktemp -d)" && git checkout-index -a --prefix="$src/" &&
+    rsync -avn --exclude-from 'myflec.exclude.lst' "$src/" /tmp/myflec-dryrun/
 ```
 
 Repo-only files (CI workflows, `.tape`, docs, tests, `.gitignore`) must

@@ -221,10 +221,13 @@ ssh -F /tmp/ssh_config -G github.com
 ssh -F /tmp/ssh_config -G github.com-work
 ssh -F /tmp/ssh_config -G gitlab.com
 
-# rsync deployment dry run (repo-only files must not appear).
+# rsync deployment dry run (repo-only files must not appear), on the
+# tracked files as deploy ships them: the working tree may hold untracked
+# state (smoke-test HOME files, a wt/ worktree) that deploy never sees.
 # Dummy target: checks exclusion rules only, NOT live parity. For a real
 # deploy use `myflec deploy` (dry run, backup, post-checks).
-rsync -avn --exclude-from 'myflec.exclude.lst' ./ /tmp/myflec-dryrun/
+src="$(mktemp -d)" && git checkout-index -a --prefix="$src/" &&
+    rsync -avn --exclude-from 'myflec.exclude.lst' "$src/" /tmp/myflec-dryrun/
 ```
 
 ## Test coverage policy
