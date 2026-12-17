@@ -498,7 +498,7 @@ order, then starts Starship.
 | `glow`, `mdq`, `yq`, `jq`, `docker` | Docker-run tools and Docker aliases |
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
-| `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`) |
+| `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`): `fSshKeygen <email>` generates an Ed25519 key, `fSshKeygen --rsa <email>` adds an RSA 4096 one; an existing key is never overwritten |
 | `vim.bash`, `byobu.bash`, `opencode.bash` | Editor, multiplexer, AI agent env |
 
 `.bash_aliases` is sourced by the stock Debian/Ubuntu `.bashrc` and kept
