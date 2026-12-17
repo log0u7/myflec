@@ -10,15 +10,18 @@
 #   curl https://raw.githubusercontent.com/rcaloras/bash-preexec/master/bash-preexec.sh \
 #     -o ~/.bash-preexec.sh
 #
-# Internals: if bash-preexec or ble.sh is detected it is sourced before
-# `atuin init bash` to enable full hook integration. If no provider is present,
+# Internals: ble.sh (BLE_VERSION) or an already loaded bash-preexec
+# (bash_preexec_imported, or __bp_imported for older releases) is the
+# preexec provider, detected the way atuin does; otherwise bash-preexec is
+# sourced when found, before `atuin init bash`. bash-preexec is never
+# stacked on ble.sh, which has its own integration. If no provider is present,
 # atuin is initialized with --disable-up-arrow to degrade gracefully (no
 # keybinding warning at shell startup). If both atuin and fzf are loaded, atuin
 # takes over Ctrl-R (last-loaded wins).
 
 if _myflec_has atuin && [[ $- == *i* ]]; then
-    # Source bash-preexec if not already loaded and not using ble.sh.
-    if [ -z "${__bp_imported:-}" ] && [ -z "${bleopt_prompt_ps1_transient:-}" ]; then
+    # Source bash-preexec unless a preexec provider is already loaded.
+    if [ -z "${BLE_VERSION:-}${bash_preexec_imported:-}${__bp_imported:-}" ]; then
         for _atuin_bp in \
             "$HOME/.bash-preexec.sh" \
             /usr/share/bash-preexec/bash-preexec.sh; do
@@ -31,7 +34,7 @@ if _myflec_has atuin && [[ $- == *i* ]]; then
         unset _atuin_bp
     fi
 
-    if [ -n "${__bp_imported:-}" ] || [ -n "${bleopt_prompt_ps1_transient:-}" ]; then
+    if [ -n "${BLE_VERSION:-}${bash_preexec_imported:-}${__bp_imported:-}" ]; then
         # preexec provider available: full integration (Ctrl-R + up-arrow).
         eval "$(atuin init bash)"
     else
