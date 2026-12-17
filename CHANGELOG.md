@@ -51,6 +51,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The recovery README of the backup repo is embedded in `_dotfiles.bash`:
   deploy no longer writes `~/dotfiles-README.md` (delete it if present)
 - `dot` is usable right after `myflec init` or `myflec restore`
+- SSH templates (`.ssh/config.d`, SSH.md): no `ForwardAgent` on the
+  bastions (ProxyJump never needs it, and a forwarded agent lets anyone
+  with root on the bastion use your keys); `ControlPath ~/.ssh/cm-%C`, a
+  hash that never outgrows the socket path limit; `ConnectTimeout` 30 s
+  instead of 10 min in `config.d/private`. Copy them into your own
+  `~/.ssh/config.d`: deploy never touches it
 - fnox: completion through `fnox completion`, `fnd` runs `fnox remove`;
   `mig` runs `mise use -g` (`mise global` is deprecated)
 - The python helpers (`venv`, `pyv`, `pyrun`...) call `python3`

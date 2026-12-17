@@ -168,13 +168,18 @@ Host bastion.company.work
     User companyuser
     IdentityFile ~/.ssh/company.work_companyuser_ed25519
     IdentitiesOnly yes
-    ForwardAgent yes
     Compression yes
 
 Host app.internal.lab
     HostName app.internal.lab
     ProxyJump bastion.company.work
 ```
+
+No `ForwardAgent` on the bastion: with `ProxyJump`, your machine opens the
+connection to the target through the bastion, so your agent never needs
+to reach it. A forwarded agent lets anyone with root on the bastion use
+your keys while you are connected: forward it only to a host you trust,
+and only when you must run `ssh` from there.
 
 ### 3. Chained ProxyJump
 
@@ -216,7 +221,7 @@ ssh server01.company.work   # instant (reuses control socket)
 **Config** (`config.d/work`, `private` and `lab`):
 
 ```
-ControlPath ~/.ssh/cm-%r@%h:%p
+ControlPath ~/.ssh/cm-%C
 ControlMaster auto
 ControlPersist 10m
 ```
@@ -226,8 +231,10 @@ ControlPersist 10m
 - `ControlPersist 10m`: keep the background master connection alive for 10
   minutes after the last session closes (avoids reconnecting on rapid
   open/close cycles).
-- `ControlPath`: names the socket file. `%r` = remote user, `%h` = host,
-  `%p` = port.
+- `ControlPath`: names the socket file. `%C` is a hash of the local host,
+  remote host, port and user: one socket per connection, and a path that
+  never outgrows the Unix socket limit (108 bytes), which `%r@%h:%p` can
+  with long host names.
 
 ### 5. Wildcard hosts
 
@@ -243,7 +250,7 @@ Host *.lab.example
     User labuser
     IdentityFile ~/.ssh/lab.example_labuser_ed25519
     IdentitiesOnly yes
-    ControlPath ~/.ssh/cm-%r@%h:%p
+    ControlPath ~/.ssh/cm-%C
     ControlMaster auto
     ControlPersist 30m
     Compression yes
