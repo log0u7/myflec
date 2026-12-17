@@ -40,3 +40,49 @@ teardown() {
     _keysbackup_load_config
     [ "$_keysbackup_dest" = "$HOME/backup/keys" ]
 }
+
+# age stand-in: "decrypts" by printing the archive (a plain tar.gz here),
+# so that tar and the restore checks run for real
+fake_age() {
+    age() { cat "${@: -1}"; }
+}
+
+# A keys archive at $1 holding .ssh/id_test (plus the extra paths $2...)
+make_keys_archive() {
+    local _out="$1"
+    shift
+    mkdir -p "$TEST_SANDBOX/src/.ssh"
+    echo key >"$TEST_SANDBOX/src/.ssh/id_test"
+    tar -C "$TEST_SANDBOX/src" -czf "$_out" .ssh "$@"
+}
+
+@test "restore: a bare archive name is found in the archive directory" {
+    fake_age
+    mkdir -p "$HOME/from-file"
+    make_keys_archive "$HOME/from-file/ssh-keys-20260101.tar.gz.age"
+    cd "$TEST_SANDBOX"
+    run _keysbackup_extract ssh-keys-20260101.tar.gz.age --force
+    [ "$status" -eq 0 ]
+    [ "$(cat "$HOME/.ssh/id_test")" = key ]
+}
+
+@test "restore: members outside .ssh are refused, nothing extracted" {
+    fake_age
+    echo 'echo pwned' >"$TEST_SANDBOX/.bashrc.evil"
+    mkdir -p "$TEST_SANDBOX/src"
+    cp "$TEST_SANDBOX/.bashrc.evil" "$TEST_SANDBOX/src/.bashrc"
+    make_keys_archive "$TEST_SANDBOX/evil.age" .bashrc
+    run _keysbackup_extract "$TEST_SANDBOX/evil.age" --force
+    [ "$status" -ne 0 ]
+    [ ! -e "$HOME/.bashrc" ]
+    [ ! -e "$HOME/.ssh/id_test" ]
+}
+
+@test "restore: a failed extraction is reported" {
+    fake_age
+    make_keys_archive "$TEST_SANDBOX/keys.age"
+    # a non-empty directory where the key file goes: tar cannot write it
+    mkdir -p "$HOME/.ssh/id_test/blocker"
+    run _keysbackup_extract "$TEST_SANDBOX/keys.age" --force
+    [ "$status" -ne 0 ]
+}
