@@ -39,6 +39,15 @@ _dot_require_repo() {
 	return 1
 }
 
+# Settings shared by init and restore: $HOME holds far more than the
+# tracked files (hide the untracked ones), and the first push sets the
+# upstream. 'dot' is usable at once, without opening a new shell.
+_dot_configure() {
+	_dot_git config status.showUntrackedFiles no
+	_dot_git config push.autoSetupRemote true
+	alias dot=_dot_git
+}
+
 # Generate the recovery README inside the bare repo. Never overwrites: the
 # file is a safety net for the "lost everything" scenario, so a user edit
 # must survive every later run. The text lives here, not in a template
@@ -133,7 +142,7 @@ dotfiles-init() {
 	fi
 
 	git init --bare "$_DOTFILES_DIR" || return 1
-	_dot_git config status.showUntrackedFiles no
+	_dot_configure
 
 	# Set primary remote (fetch + push)
 	local primary="$1"
@@ -149,9 +158,6 @@ dotfiles-init() {
 	for url in "$@"; do
 		_dot_git remote set-url --add --push origin "$url"
 	done
-
-	# First push must not require manual upstream setup
-	_dot_git config push.autoSetupRemote true
 
 	# Recovery README: generated only if missing, never overwrites
 	_dotfiles_generate_readme
@@ -186,8 +192,17 @@ dotfiles-restore() {
 		return 1
 	fi
 
-	local url="$1"
+	local url="$1" branch
 	git clone --bare "$url" "$_DOTFILES_DIR" || return 1
+	_dot_configure
+
+	# A bare clone has no remote-tracking branch and no upstream: add them,
+	# so that backup, sync and 'myflec changes' (ahead/behind) work exactly
+	# as after an init.
+	_dot_git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+	_dot_git fetch -q origin
+	branch="$(_dot_git symbolic-ref --short HEAD 2>/dev/null)"
+	[ -n "$branch" ] && _dot_git branch -q --set-upstream-to="origin/$branch" "$branch"
 
 	# Check out the work tree, backing up files that would be overwritten
 	local tmp_backup
@@ -205,8 +220,6 @@ dotfiles-restore() {
 		_dot_git checkout -f || return 1
 		echo "Conflicting files backed up to: $tmp_backup/conflicts/"
 	fi
-
-	_dot_git config status.showUntrackedFiles no
 
 	# Recovery README: generated only if missing, never overwrites
 	_dotfiles_generate_readme
