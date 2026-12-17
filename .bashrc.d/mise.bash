@@ -11,7 +11,7 @@ if _myflec_has mise; then
     alias mii='mise install'
     alias mir='mise run'
     alias mil='mise list'
-    alias mig='mise global'
+    alias mig='mise use -g'
     alias mix='mise exec --'
     alias mie='mise env'
     alias mit='mise tasks'
@@ -21,5 +21,5 @@ if _myflec_has mise; then
     alias miw='mise where'
 
     # Completion
-    eval "$(mise complete bash 2>/dev/null)"
+    eval "$(mise completion bash 2>/dev/null)"
 fi
