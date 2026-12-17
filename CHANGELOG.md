@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **fSshKeygen generates an Ed25519 key only by default** (the modern
+  SOTA). The RSA 4096 pair is now opt-in with `fSshKeygen --rsa <email>`
+  for servers that cannot do Ed25519.
+
 - **Breaking**: aliases that shadowed real commands are renamed: `nl` ->
   `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
   (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`

@@ -42,20 +42,28 @@ fSshAdd(){
     [[ -n "$*" ]] && ssh-add ~/.ssh/"$*";
 }
 
-# ssh-keygen: one rsa4096 and one ed25519 keypair per email, named
-# <domain>_<user>_<type> (see the key naming convention in SSH.md)
+# ssh-keygen: one ed25519 keypair per email, named <domain>_<user>_<type>
+# (see the key naming convention in SSH.md). --rsa opts into the legacy
+# rsa4096 pair for servers that cannot do ed25519.
 fSshKeygen(){
+    local rsa=0
+    if [ "${1:-}" = "--rsa" ]; then
+        rsa=1
+        shift
+    fi
     [[ -n "$*" ]] || return
     local email="$*" user domain type key
     if [[ ! $email =~ ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]; then
-        echo "$email is not a valid email"
-        return
+        echo "$email is not a valid email" >&2
+        return 1
     fi
     user=${email%@*}
     domain=${email#*@}
     # A fresh account has no ~/.ssh yet: ssh-keygen -f would fail
     mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh" || return
-    for type in rsa4096 ed25519; do
+    local types="ed25519"
+    [ "$rsa" = 1 ] && types="rsa4096"
+    for type in $types; do
         key="${domain}_${user}_${type}"
         if [ -f "$HOME/.ssh/$key" ]; then
             echo "$key keypair already exists"
