@@ -2,15 +2,20 @@
 # Tests for _myflec_ssh_agent_state (the read-only cascade resolver)
 # and _myflec_plural (the summary pluralization).
 
+load helpers
+
 setup() {
-    TEST_SANDBOX="$(mktemp -d)"
-    export HOME="$TEST_SANDBOX"
+    sandbox_home
     unset SSH_AUTH_SOCK SSH_AGENT_PID XDG_RUNTIME_DIR
-    _myflec_has() { command -v "$1" >/dev/null 2>&1; }
+    # Empty PATH while sourcing: a real keychain must not start an agent
+    local _path="$PATH"
+    mkdir -p "$TEST_SANDBOX/empty"
+    PATH="$TEST_SANDBOX/empty"
     # shellcheck disable=SC1090
-    . "$BATS_TEST_DIRNAME/../.bashrc.d/ssh.bash"
+    . "$REPO/.bashrc.d/ssh.bash"
     # shellcheck disable=SC1090
-    . "$BATS_TEST_DIRNAME/../.bashrc.d/_myflec.bash"
+    . "$REPO/.bashrc.d/_myflec.bash"
+    PATH="$_path"
 }
 
 teardown() {
@@ -24,12 +29,9 @@ teardown() {
 }
 
 @test "state: systemd socket when present" {
-    if ! command -v python3 >/dev/null; then
-        skip "python3 unavailable: cannot create a unix socket file"
-    fi
     export XDG_RUNTIME_DIR="$TEST_SANDBOX/run"
     mkdir -p "$XDG_RUNTIME_DIR"
-    python3 -c "import socket; s = socket.socket(socket.AF_UNIX); s.bind(\"$XDG_RUNTIME_DIR/ssh-agent.socket\")"
+    make_socket "$XDG_RUNTIME_DIR/ssh-agent.socket"
     [ "$(_myflec_ssh_agent_state)" = "systemd socket" ]
 }
 
@@ -42,7 +44,9 @@ teardown() {
 }
 
 @test "state: none when nothing available" {
-    PATH="/usr/bin:/bin" [ "$(_myflec_ssh_agent_state)" = "none" ]
+    # PATH set inside the substitution: a prefix assignment on the test
+    # command would not reach it (it is expanded first)
+    [ "$(PATH="$TEST_SANDBOX/empty"; _myflec_ssh_agent_state)" = "none" ]
 }
 
 @test "plural: singular and plural forms" {
