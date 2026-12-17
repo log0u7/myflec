@@ -16,8 +16,14 @@ jobs:
       - uses: actions/checkout@v7
         with: {submodules: recursive}
 
-      - name: Install shellcheck and yamllint
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck yamllint
+      # The tools pinned in mise.toml (shellcheck, bats, age): the versions
+      # of GitLab CI and of a local `mise install`
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+        with:
+          version: 2026.11.14
+
+      - name: Install yamllint
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq yamllint
 
       - name: Syntax check (bash -n)
         run: |
@@ -31,7 +37,7 @@ jobs:
         run: |
           fail=0
           for f in .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile tests/helpers.bash; do
-            shellcheck -x -s bash "$f" || fail=1
+            mise x -- shellcheck -x -s bash "$f" || fail=1
           done
           exit "$fail"
 
@@ -68,11 +74,14 @@ jobs:
       - uses: actions/checkout@v7
         with: {submodules: recursive}
 
-      - name: Install bats
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq bats
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+        with:
+          version: 2026.11.14
 
+      # mise x: the tools' own paths, which survive the sandbox HOME of the
+      # tests (a shim would look for mise under that HOME)
       - name: Run the bats suite
-        run: bats --tap tests/
+        run: mise x -- bats --tap tests/
 
   gitleaks:
     runs-on: ubuntu-latest
