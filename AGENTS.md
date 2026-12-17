@@ -74,10 +74,13 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   mechanism (bash-preexec or ble.sh), not PROMPT_COMMAND directly. Do not
   conflate the two hook systems.
 - fzf Ctrl-R vs atuin Ctrl-R: atuin takes over if both present (last wins).
-- `assets/`, `tests/` and `CHANGELOG.md` are repo-only: whitelisted in
-  `.gitignore` but excluded from rsync deployment (`myflec.exclude.lst`).
-  `tests/deploy.bats` fails when a tracked file other than the modules,
-  `.bash_aliases` and `.config/` would reach `$HOME`.
+- `assets/`, `tests/`, `mise.toml` and `CHANGELOG.md` are repo-only:
+  whitelisted in `.gitignore` but excluded from rsync deployment
+  (`myflec.exclude.lst`). A deployed `~/mise.toml` would apply to every
+  directory under `$HOME`. `tests/deploy.bats` fails when a tracked file
+  other than the modules, `.bash_aliases` and `.config/` would reach `$HOME`.
+- `mise.toml` pins the dev tools (bats, age, shellcheck) for local runs and
+  both CIs; `mise.toml.example` is the user template for their projects.
 - `assets/demo.tape` is the single source of truth for the terminal demo GIF.
   Regenerate only via `vhs assets/demo.tape` or the CI workflow.
 
@@ -189,7 +192,8 @@ agents and humans:
 
 ## Validation commands
 
-Run before proposing changes and again after:
+Run before proposing changes and again after. shellcheck and bats are the
+versions pinned in `mise.toml` (`mise trust && mise install` once):
 
 ```bash
 # Syntax check every module and shell file
@@ -198,10 +202,11 @@ for f in .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile; do
 done
 
 # Static analysis (follows source via -x, suppression in .shellcheckrc)
-shellcheck -x -s bash .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile
+mise x -- shellcheck -x -s bash .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile
 
-# Behavior tests (bats suite, sandbox $HOME from tests/helpers.bash)
-bats --tap tests/
+# Behavior tests (bats suite, sandbox $HOME from tests/helpers.bash).
+# mise x puts the tools' own paths first: a shim breaks under that HOME
+mise x -- bats --tap tests/
 
 # YAML (CI, templates, tool configs)
 yamllint -d '{extends: default, rules: {line-length: disable, document-start: disable, truthy: disable}}' \

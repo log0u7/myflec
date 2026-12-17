@@ -82,6 +82,18 @@ a regenerated GIF.
 
 ## Testing Your Changes
 
+The test and lint tools are pinned in `mise.toml`, the versions both CIs
+use. Install them once per clone (mise asks you to trust the file first):
+
+```bash
+mise trust && mise install
+```
+
+`mise x --` runs a command with those versions, from their install paths.
+A shell where mise is activated finds them without it, but a mise shim
+breaks under the sandbox `$HOME` of the tests: keep `mise x --` for bats
+when your PATH goes through shims.
+
 Before opening a contribution, run a syntax check on every module:
 
 ```bash
@@ -93,13 +105,13 @@ done
 Static analysis (`install.sh` is piped into bash by users: lint it too):
 
 ```bash
-shellcheck -x .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases
+mise x -- shellcheck -x -s bash .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile
 ```
 
 Behavior tests, in a sandbox `$HOME` (`tests/helpers.bash` sets it up):
 
 ```bash
-bats --tap tests/
+mise x -- bats --tap tests/
 ```
 
 Add a test when a silent regression would cost more than ten minutes to

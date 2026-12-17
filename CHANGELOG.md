@@ -19,10 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
   CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
   linted; the actionlint download is checked against its SHA256
-- bats suite: 55 tests (deploy, backup and restore contracts, reload,
-  keys-backup and its age round trip, status, locale, fnox, atuin,
-  language modules, SSH key generation, submodules, the PATH and docker
-  helpers), sharing a sandbox setup (`tests/helpers.bash`)
+- bats suite: 60 tests (deploy, backup and restore contracts, reload,
+  keys-backup and its age round trip, update, status, locale, fnox,
+  atuin, language modules, SSH key generation, submodules, the PATH and
+  docker helpers), sharing a sandbox setup (`tests/helpers.bash`)
+- `mise.toml` pins the development tools (bats 1.14.0, age 1.4.0,
+  shellcheck 0.12.0): `mise install` gives a local run the versions both
+  CIs use. Repo-only, never deployed; `mise.toml.example` stays the
+  template for your own projects
 
 ### Changed
 
@@ -34,6 +38,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
   (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`
   (`rustup component add`)
+- **Breaking**: go: MyFlec relies on the distribution's Go or on mise, and
+  no longer handles a Go unpacked in `/usr/local/go` (it set `GOROOT` and
+  put `/usr/local/go/bin` on `PATH`): put that directory on `PATH` yourself
+  if you keep such a Go. `GOROOT` is never set. Without mise, a `go` on
+  `PATH` gets its `go install` directory (`GOBIN`, else `$GOPATH/bin`) on
+  `PATH`, and nothing is set without Go. `gopath`, `gobin` and `gocd` ask
+  `go env`, so they also work when mise manages Go
 - `myflec status` shows the installed version (`git describe` of the
   installed commit), the number of push targets and `~` paths; `status`
   and `reload` reject unknown options; prompts accept `Y` and `YES`
@@ -51,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- GitLab CI: the shellcheck job stopped after the syntax check (`exit`
+  ends the job's shell), so shellcheck and the smoke tests never ran there
 - `myflec deploy` copied `tests/` into `~/tests/` (since 0.9.0): delete
   that directory if a deploy created it
 - `myflec deploy` without rsync, or with any failed dry run, said "nothing
@@ -65,6 +78,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `myflec remote rm` removed every URL matching the given one as a regex
 - `myflec status`: the dotfiles line always said `clean`, and the version
   could be newer than the installed one
+- `myflec update` in a shell with `pipefail` set: once a module's history
+  outgrew a pipe buffer, a version the repo shipped could pass for a local
+  change (kept, with a `<file>.myflec-new`) or block the update as unsaved
 - fnox: secrets were never loaded (the hook called a nonexistent
   `fnox load` before every prompt)
 - ssh: with keychain 2.x (Debian, Ubuntu) the agent fallback never started
@@ -74,13 +90,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the up-arrow binding disabled
 - keys-backup: the config file overrode the environment (and rewrote the
   exported variables); a relative `KEYSBACKUP_DEST` followed the current
-  directory. keys-restore extracted files outside `~/.ssh`, reported a
-  failed extraction as a success, and looked up a bare archive name in
-  `$HOME`
+  directory. keys-restore extracted files outside `~/.ssh` (now refused,
+  whatever the shell's `pipefail` setting), reported a failed extraction
+  as a success, and looked up a bare archive name in `$HOME`
 - bash < 5.2 printed `patsub_replacement: invalid shell option name` at
   every start
-- go: `GOROOT=/usr/local/go` was forced without Go there (breaking a
-  distribution Go); a preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
+- A preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
 - fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
   without bat
 - `dip` printed nothing for containers on user-defined networks,

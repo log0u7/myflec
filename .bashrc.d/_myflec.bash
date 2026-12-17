@@ -542,8 +542,12 @@ _myflec_deploy_checks() {
 # repo (your own modules) are never touched.
 
 # True when $2 (blob id) is a version of repo path $1 in the repo history.
+# grep reads a process substitution, never a pipe: this runs in the user's
+# shell, and under pipefail a grep -q leaving a pipe on its first match
+# kills git (SIGPIPE), which read as "never shipped" once a path history
+# outgrew the pipe buffer.
 _myflec_shipped() {
-	git -C "$_repo" log --format= --raw --no-abbrev -- "$1" | grep -q " $2 "
+	grep -q " $2 " < <(git -C "$_repo" log --format= --raw --no-abbrev -- "$1")
 }
 
 # Print one section of the update plan: a title with a count, then the

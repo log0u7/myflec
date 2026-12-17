@@ -78,6 +78,26 @@ make_keys_archive() {
     [ ! -e "$HOME/.ssh/id_test" ]
 }
 
+# The listing check runs in the user's shell, where pipefail may be set
+safe_listing_with_pipefail() {
+    set -o pipefail
+    _keysbackup_safe_listing "$1"
+}
+
+@test "restore: the listing check holds under pipefail, at any size" {
+    # More members than a pipe buffer holds (64 KB): a grep -q reading a
+    # pipe stops at its first match, the writer dies of SIGPIPE, and
+    # pipefail would turn that refusal into a pass
+    local pad
+    pad="$(seq -f '.ssh/k%05g' 1 20000)"
+    run safe_listing_with_pipefail "$(printf '/etc/cron.d/evil\n%s' "$pad")"
+    [ "$status" -eq 1 ]
+    run safe_listing_with_pipefail "$(printf 'evil\n%s' "$pad")"
+    [ "$status" -eq 1 ]
+    run safe_listing_with_pipefail "$pad"
+    [ "$status" -eq 0 ]
+}
+
 @test "restore: a failed extraction is reported" {
     fake_age
     make_keys_archive "$TEST_SANDBOX/keys.age"
