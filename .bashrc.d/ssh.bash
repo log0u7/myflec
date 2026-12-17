@@ -11,11 +11,29 @@
 #     fSshAdd on demand.
 #   - none of the above (no systemd, no keychain): GUI keyring on a
 #     desktop host, or install keychain on a headless one.
-if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] &&     [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]; then
+if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] && \
+    [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]; then
     export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 elif _myflec_has keychain; then
     eval "$(keychain --eval --no-gui --quiet)"
 fi
+
+# Resolve the agent wiring the cascade picks: read-only, no side effects
+# (myflec status reuses it). Echoes one of:
+#   "platform agent (SSH_AUTH_SOCK kept)" | "systemd socket" |
+#   "keychain" | "none"
+_myflec_ssh_agent_state() {
+    if [ -n "${SSH_AUTH_SOCK:-}" ]; then
+        echo "platform agent (SSH_AUTH_SOCK kept)"
+    elif [ -n "${XDG_RUNTIME_DIR:-}" ] && \
+        [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]; then
+        echo "systemd socket"
+    elif _myflec_has keychain; then
+        echo "keychain"
+    else
+        echo "none"
+    fi
+}
 
 # ssh-add
 fSshAdd(){
