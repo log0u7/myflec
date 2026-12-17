@@ -211,10 +211,9 @@ _myflec_status() {
 	local _kb="unconfigured"
 	if declare -F _keysbackup_load_config >/dev/null; then
 		_keysbackup_load_config
+		# shellcheck disable=SC2154 # _keysbackup_* set by _keysbackup_load_config
 		if [ -n "${_keysbackup_recipient:-}" ]; then
 			local _archives _last
-			_keysbackup_dest="" _keysbackup_recipient=""
-			_keysbackup_load_config
 			# shellcheck disable=SC2012
 			_archives=$(ls "$_keysbackup_dest"/*.age 2>/dev/null | wc -l)
 			# shellcheck disable=SC2012

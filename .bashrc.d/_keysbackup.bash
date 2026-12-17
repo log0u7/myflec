@@ -25,12 +25,23 @@
 # and defaults. Sets _keysbackup_recipient, _keysbackup_dest and
 # _keysbackup_identity.
 _keysbackup_load_config() {
-	_keysbackup_recipient="" _keysbackup_dest="" _keysbackup_identity=""
+	# The environment wins: read it before the file, whose assignments then
+	# land in locals and never leak into (or overwrite) the shell variables.
+	local _env_recipient="${KEYSBACKUP_RECIPIENT:-}" _env_dest="${KEYSBACKUP_DEST:-}"
+	local _env_identity="${KEYSBACKUP_IDENTITY:-}"
+	local KEYSBACKUP_RECIPIENT="" KEYSBACKUP_DEST="" KEYSBACKUP_IDENTITY=""
 	local _conf="${XDG_CONFIG_HOME:-$HOME/.config}/myflec/keys-backup.conf"
-	[ -r "$_conf" ] && . "$_conf"
-	_keysbackup_recipient="${KEYSBACKUP_RECIPIENT:-$_keysbackup_recipient}"
-	_keysbackup_dest="${KEYSBACKUP_DEST:-${_keysbackup_dest:-$HOME/.local/share/myflec/keys-backup}}"
-	_keysbackup_identity="${KEYSBACKUP_IDENTITY:-${_keysbackup_identity:-$HOME/.config/age/ssh-keys-backup.key}}"
+	if [ -r "$_conf" ]; then
+		. "$_conf"
+	fi
+	_keysbackup_recipient="${_env_recipient:-$KEYSBACKUP_RECIPIENT}"
+	_keysbackup_dest="${_env_dest:-${KEYSBACKUP_DEST:-$HOME/.local/share/myflec/keys-backup}}"
+	_keysbackup_identity="${_env_identity:-${KEYSBACKUP_IDENTITY:-$HOME/.config/age/ssh-keys-backup.key}}"
+	# A relative archive directory is relative to $HOME, not to the cwd
+	case "$_keysbackup_dest" in
+	/*) ;;
+	*) _keysbackup_dest="$HOME/$_keysbackup_dest" ;;
+	esac
 	_keysbackup_dest="${_keysbackup_dest%/}"
 }
 
