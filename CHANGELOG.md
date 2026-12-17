@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `myflec status`: a state summary replaces the bare module list - one
+  line per concern (update, modules, aliases, agent, dotfiles,
+  keysbackup), pluralized, in a wide label column. The loaded modules
+  list moves behind `myflec status --modules`.
+- ssh.bash: `_myflec_ssh_agent_state`, the read-only resolver used by
+  the status agent line.
+- README: the status output section and the keysbackup states.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added
