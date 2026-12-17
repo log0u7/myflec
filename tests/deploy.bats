@@ -30,3 +30,13 @@ teardown() {
         esac
     done
 }
+
+@test "deploy stops, and records nothing, when the dry run fails" {
+    # shellcheck disable=SC1090
+    . "$REPO/.bashrc.d/_myflec.bash"
+    rsync() { return 127; } # a host without rsync
+    run fMyflec deploy -C "$REPO" --yes
+    [ "$status" -ne 0 ]
+    [ ! -e "$XDG_STATE_HOME/myflec/deployed" ]
+    [ ! -e "$HOME/.bashrc.d" ]
+}

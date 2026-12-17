@@ -406,21 +406,32 @@ _myflec_deploy() {
 	local _stamp _backup_dir
 	_stamp="$(date +%F-%H%M%S)"
 	_backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$_stamp"
-	local _stats _count _src="$_repo" _git=0
+	local _stats _count _rc _src="$_repo" _git=0
 
 	# Deploy the committed state only: stray files of a working tree
 	# (test artefacts, local tool state) must never reach $HOME.
 	if git -C "$_repo" rev-parse --git-dir >/dev/null 2>&1; then
 		_git=1
 		_src="$(mktemp -d)" || return 1
-		git -C "$_repo" archive HEAD | tar -x -C "$_src" || return 1
+		if ! git -C "$_repo" archive HEAD | tar -x -C "$_src"; then
+			rm -rf "$_src"
+			return 1
+		fi
 		echo "Source: $(git -C "$_repo" log --format='%h (%cs) %s' -1)"
 	fi
 	local -a _flags=(-a --exclude-from "$_src/myflec.exclude.lst")
 
 	echo "Dry run (real target: \$HOME):"
 	_stats="$(rsync -avn --stats "${_flags[@]}" "$_src/" "$HOME/")"
+	_rc=$?
 	echo "$_stats"
+	# A failed dry run (rsync missing, unreadable target) is not "nothing
+	# to deploy": stop before recording a version that was never installed.
+	if [ "$_rc" -ne 0 ]; then
+		echo "myflec deploy: dry run failed (rsync exit $_rc), nothing changed." >&2
+		[ "$_git" -eq 1 ] && rm -rf "$_src"
+		return 1
+	fi
 	_count="$(sed -n 's/^Number of regular files transferred: \([0-9,]*\)$/\1/p' <<<"$_stats" | tr -d ',')"
 	_count="${_count:-0}"
 
@@ -438,7 +449,7 @@ _myflec_deploy() {
 	fi
 
 	rsync "${_flags[@]}" --backup --backup-dir="$_backup_dir" "$_src/" "$HOME/"
-	local _rc=$?
+	_rc=$?
 	[ "$_git" -eq 1 ] && rm -rf "$_src"
 	if [ "$_rc" -ne 0 ]; then
 		echo "myflec deploy: rsync failed (exit $_rc)" >&2
