@@ -9,7 +9,6 @@ body:
       value: |
         Thanks for filing a bug. Please include enough detail to reproduce the issue.
         Review `CONTRIBUTING.md` before submitting.
-        Inactive issues may be marked stale after 23 days and closed 7 days later if there are still no updates.
 
   - type: checkboxes
     id: checks
@@ -34,8 +33,8 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS, runtime version, anything that matters for the repro.
-      placeholder: Linux, <runtime 3.x>
+      description: Distribution and release, Bash version (bash --version), how MyFlec was installed (install.sh, deploy -C, update).
+      placeholder: Ubuntu 24.04, bash 5.2.21, install.sh
     validations:
       required: true
 
@@ -71,7 +70,7 @@ body:
     id: logs
     attributes:
       label: Relevant logs/output
-      description: Optional. Never paste API keys, tokens, or secrets.
+      description: Optional. The output of `myflec status` and `MYFLEC_DEBUG=1 bash -i` often helps. Never paste API keys, tokens, or secrets.
       render: shell
 
   - type: textarea
