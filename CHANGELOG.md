@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
   CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
   linted; the actionlint download is checked against its SHA256
-- bats suite: 41 tests (deploy, backup and restore contracts, reload,
+- bats suite: 44 tests (deploy, backup and restore contracts, reload,
   keys-backup, update, status, locale, fnox, atuin, language modules),
   sharing a sandbox setup (`tests/helpers.bash`)
 - `mise.toml` pins the development tools (bats 1.14.0, age 1.4.0,
@@ -33,6 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
   (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`
   (`rustup component add`)
+- **Breaking**: go: MyFlec relies on the distribution's Go or on mise, and
+  no longer handles a Go unpacked in `/usr/local/go` (it set `GOROOT` and
+  put `/usr/local/go/bin` on `PATH`): put that directory on `PATH` yourself
+  if you keep such a Go. `GOROOT` is never set. Without mise, a `go` on
+  `PATH` gets its `go install` directory (`GOBIN`, else `$GOPATH/bin`) on
+  `PATH`, and nothing is set without Go. `gopath`, `gobin` and `gocd` ask
+  `go env`, so they also work when mise manages Go
 - `myflec status` shows the installed version (`git describe` of the
   installed commit), the number of push targets and `~` paths; `status`
   and `reload` reject unknown options; prompts accept `Y` and `YES`
@@ -83,8 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a success, and looked up a bare archive name in `$HOME`
 - bash < 5.2 printed `patsub_replacement: invalid shell option name` at
   every start
-- go: `GOROOT=/usr/local/go` was forced without Go there (breaking a
-  distribution Go); a preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
+- A preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
 - fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
   without bat
 - `dip` printed nothing for containers on user-defined networks,

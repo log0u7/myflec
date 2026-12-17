@@ -19,8 +19,8 @@ alias golint='golangci-lint run'                 # Run Go linter (requires golan
 alias godo='godoc -http=:6060'                   # Serve Go documentation locally
 alias goenv='go env'                             # Show Go environment variables
 alias godl='go mod download'                     # Download dependencies
-alias gopath='echo $GOPATH'                      # Show Go workspace path
-alias gobin='echo $GOBIN'                        # Show Go binary path
+alias gopath='go env GOPATH'                     # Show Go workspace path
+alias gobin='go env GOBIN'                       # Show Go binary path (GOBIN)
 
 # Go project management
 goinit() {
@@ -37,16 +37,17 @@ gocd() {
         echo "Usage: gocd <project_name>"
         return 1
     fi
-    cd "$GOPATH/src/$1" && echo "Switched to Go project '$1'."
+    local _gopath
+    _gopath="$(go env GOPATH)" || return 1
+    cd "$_gopath/src/$1" && echo "Switched to Go project '$1'."
 }
 
-# Go environment setup (fallback when mise is not available). GOROOT only
-# for the official tarball in /usr/local/go: a distribution Go (/usr/bin/go)
-# finds its own root, and breaks when GOROOT points to a missing tree.
-if ! _myflec_has mise; then
-    if [ -x /usr/local/go/bin/go ]; then
-        setup_tool_path "GOROOT" "/usr/local/go" "/bin"
-    fi
-    setup_tool_path "GOPATH" "${GOPATH:-$HOME/go}" "/bin"
-    export GOBIN="${GOBIN:-$GOPATH/bin}"
+# Go environment: MyFlec relies on the system and on mise, never on a Go
+# tree of its own, so it never sets GOROOT (every go finds its own root).
+# With mise, mise manages Go and its paths. Otherwise the distribution's go
+# only needs the directory of `go install` on PATH: GOBIN, else
+# $GOPATH/bin (GOPATH defaults to ~/go, as in go itself).
+if ! _myflec_has mise && _myflec_has go; then
+    export GOPATH="${GOPATH:-$HOME/go}"
+    setup_tool_path "GOBIN" "${GOBIN:-$GOPATH/bin}"
 fi

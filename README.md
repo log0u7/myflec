@@ -459,9 +459,11 @@ required), `lsd`, `most`, and optionally `docker`, `byobu`,
 ### Mise and fnox
 
 - **mise** manages runtimes, env vars and tasks from `mise.toml`. When it is
-  installed, NVM, rustup and manual `GOROOT` are disabled; otherwise they
-  take over transparently. Aliases: `miu` (use), `mii` (install), `mir`
-  (run), `mix` (exec), `mil` (list). Template:
+  installed, NVM and rustup stay off and mise manages Go; otherwise NVM and
+  rustup take over transparently, and the distribution's Go gets its
+  `go install` directory on `PATH`. MyFlec never sets `GOROOT`: put a Go
+  unpacked by hand on `PATH` yourself. Aliases: `miu` (use), `mii`
+  (install), `mir` (run), `mix` (exec), `mil` (list). Template:
   [mise.toml.example](mise.toml.example).
 - **fnox** loads secrets (age-encrypted in git, or from a cloud or password
   manager backend) when entering a directory with a `fnox.toml`. Aliases:
