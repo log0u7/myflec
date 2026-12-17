@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
 ## [0.9.1] - 2026-12-17
 
 ### Changed
@@ -180,23 +182,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - glow.bash: pin Docker image to `:v3` (was `:v2`)
 - jq.bash: pin Docker image to `:1.7.1` (was `:1`)
 - docker.bash: pin ctop image to `:0.7.7` (was `:latest`)
-
-### Fixed
-
-- python.bash: unset `PYTHONHOME` at shell startup. A foreign `PYTHONHOME`
-  (mise/pyenv stdlib tree without its own lib-dynload) breaks embedded
-  interpreters such as vim (+python3): `_contextvars` not found ->
-  asyncio-based plugins (vdebug) crash at startup. Documented in README
-  under Mise > Pitfall.
-
-### Documentation
-
 - Deployment safety rules in AGENTS.md and README after the 2026-09-16
   rsync incident: placeholder identity templates (`.ssh/`, `.gitconfig`,
   `.gitconfig.d`) are excluded from deploys and never overwrite live
   credentials.
 - README, CONTRIBUTING, _myflec.bash help: clarify that `myflec reload --full`
   is required after updating loader or _myflec.bash itself
+
+### Fixed
+
+- python.bash: unset `PYTHONHOME` at shell startup. A foreign `PYTHONHOME`
+  (mise/pyenv stdlib tree without its own lib-dynload) breaks embedded
+  interpreters such as vim (+python3): `_contextvars` not found ->
+  asyncio-based plugins (vdebug) crash at startup. Documented in the
+  README (now under Troubleshooting).
 
 ## [0.5.0] - 2026-08-20
 
@@ -206,10 +205,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `myflec reload` hot reload, `myflec reload --full` full loader re-source,
   `myflec help`) for module status check and reload without a new shell
 
+### Changed
+
 - Rename loader from `myflec` to `loader` for clarity; update all references
   (profile snippet, CI workflows, demo tape, README, AGENTS, CONTRIBUTING)
 
+## [0.4.1] - 2026-07-07
+
 ### Changed
+
+- Starship prompt: pastel-powerline preset instead of gruvbox-rainbow
+  (`~/.config/starship.toml`)
+- go.bash, rust.bash, nodejs.bash, python.bash, vim.bash: wrap aliases in
+  `command -v` guards for graceful degradation
+- direnv.bash: fix PROMPT_COMMAND hook order documentation (actual order
+  is fnox -> direnv, not the reverse)
+- AGENTS.md: sync hook order documentation with actual behavior
+- nodejs.bash: remove YAGNI functions (node-init, node-audit,
+  node-gitignore, node-scripts, npm-search, npm-info, npm-globals,
+  npm-update-globals, node-tree, node-outdated) to align with single
+  responsibility principle
+- README: remove external MyVim link
+- .gitlab-ci.yml: add demo.yml to yamllint checks to match GitHub
+  Actions workflow
+- lsd.bash: add missing module header and description
+- rust.bash: use `$HOME` instead of `~` for consistency
+- nodejs.bash: convert `function` keyword to POSIX style
+- .gitignore: add explicit ignores for `.cache/` and `.npm/` runtime
+  artifacts with explanatory comments
+- myflec.exclude.lst: add .cache to rsync exclusion
+- mise.toml.example: update version strings to 2026 stable releases
+
+### Fixed
 
 - docker.bash: guard all 35+ aliases behind `command -v docker` to avoid
   errors on systems without Docker
@@ -222,75 +249,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `command not found` when no virtual env is active
 - .bash_aliases: guard hexedit and dig aliases behind `command -v`
 
-### Fixed
-
-- powerline.bash: remove entirely commented-out dead module
-- `.bashrc.d/hosts/`: remove empty directory left after `_host.bash`
-  cleanup in v0.4.0
-- nodejs.bash: remove commented-out `show-node-info` dead code
-
 ### Removed
 
 - powerline.bash: remove entirely commented-out dead module
 - `.bashrc.d/hosts/`: remove empty directory left after `_host.bash`
   cleanup in v0.4.0
 - nodejs.bash: remove commented-out `show-node-info` dead code
-
-### CI
-
-- .gitlab-ci.yml: add demo.yml to yamllint checks to match GitHub
-  Actions workflow
-
-### Style
-
-- lsd.bash: add missing module header and description
-- rust.bash: use `$HOME` instead of `~` for consistency
-- nodejs.bash: convert `function` keyword to POSIX style
-- .gitignore: add explicit ignores for `.cache/` and `.npm/` runtime
-  artifacts with explanatory comments
-- myflec.exclude.lst: add .cache to rsync exclusion
-- mise.toml.example: update version strings to 2026 stable releases
-
-## [0.4.1] - 2026-07-07
-
-### Added
-
-- Starship prompt: pastel-powerline preset instead of gruvbox-rainbow
-  (`~/.config/starship.toml`)
-
-### Changed
-
-- go.bash, rust.bash, nodejs.bash, python.bash, vim.bash: wrap aliases in
-  `command -v` guards for graceful degradation
-- direnv.bash: fix PROMPT_COMMAND hook order documentation (actual order
-  is fnox -> direnv, not the reverse)
-- AGENTS.md: sync hook order documentation with actual behavior
-- nodejs.bash: remove YAGNI functions (node-init, node-audit,
-  node-gitignore, node-scripts, npm-search, npm-info, npm-globals,
-  npm-update-globals, node-tree, node-outdated) to align with single
-  responsibility principle
-
-### Fixed
-
-- powerline.bash: remove entirely commented-out dead module
-- `.bashrc.d/hosts/`: remove empty directory left after `_host.bash`
-  cleanup in v0.4.0
-- nodejs.bash: remove commented-out `show-node-info` dead code
-
-### CI
-
-- .gitlab-ci.yml: add demo.yml to yamllint checks to match GitHub
-  Actions workflow
-
-### Style
-
-- lsd.bash: add missing module header and description
-- rust.bash: use `$HOME` instead of `~` for consistency
-- nodejs.bash: convert `function` keyword to POSIX style
-- .gitignore: add explicit ignores for `.cache/` and `.npm/` runtime
-  artifacts with explanatory comments
-- myflec.exclude.lst: add .cache to rsync exclusion
-- mise.toml.example: update version strings to 2026 stable releases
 
 ## [0.4.0] - 2026-07-03
 
@@ -419,6 +383,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [Unreleased]: https://github.com/log0u7/myflec/compare/v0.9.1...HEAD
 [0.9.1]: https://github.com/log0u7/myflec/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/log0u7/myflec/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/log0u7/myflec/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/log0u7/myflec/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/log0u7/myflec/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/log0u7/myflec/compare/v0.4.1...v0.5.0
