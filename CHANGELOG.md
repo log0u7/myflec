@@ -19,16 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
   CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
   linted; the actionlint download is checked against its SHA256
-- bats suite: 39 tests (deploy, backup and restore contracts, reload,
-  keys-backup, status, locale, fnox, atuin, language modules), sharing a
-  sandbox setup (`tests/helpers.bash`)
+- bats suite: 55 tests (deploy, backup and restore contracts, reload,
+  keys-backup and its age round trip, status, locale, fnox, atuin,
+  language modules, SSH key generation, submodules, the PATH and docker
+  helpers), sharing a sandbox setup (`tests/helpers.bash`)
 
 ### Changed
 
-- **fSshKeygen generates an Ed25519 key only by default** (the modern
-  SOTA). The RSA 4096 pair is now opt-in with `fSshKeygen --rsa <email>`
-  for servers that cannot do Ed25519.
-
+- **Breaking**: `fSshKeygen` (`sshkg`) generates an Ed25519 key only;
+  `--rsa` adds the RSA 4096 key, for servers that cannot do Ed25519. An
+  existing key is never overwritten; an invalid or missing email fails
+  (status 1)
 - **Breaking**: aliases that shadowed real commands are renamed: `nl` ->
   `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
   (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`

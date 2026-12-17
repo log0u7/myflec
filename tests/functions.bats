@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# _functions.bash: the shared helpers.
+# _functions.bash: setup_tool_path and _myflec_docker_fallback.
 
 load helpers
 
@@ -14,48 +14,44 @@ teardown() {
     rm -rf "$TEST_SANDBOX"
 }
 
-@test "setup_tool_path prepends the tool dir once" {
-    export PATH="/usr/bin:/bin"
-    setup_tool_path "TOOL_PATH" "$TEST_SANDBOX/tool"
-    [[ "$PATH" == "$TEST_SANDBOX/tool:"* ]]
-    # a second call deduplicates
-    setup_tool_path "TOOL_PATH" "$TEST_SANDBOX/tool"
-    [[ "$PATH" == "$TEST_SANDBOX/tool:"* ]]
-    [[ "$PATH" != *"$TEST_SANDBOX/tool:$TEST_SANDBOX/tool"* ]]
+@test "setup_tool_path exports the variable and prepends the dir once" {
+    PATH="/usr/bin:/bin"
+    setup_tool_path TOOL_HOME "$TEST_SANDBOX/tool"
+    setup_tool_path TOOL_HOME "$TEST_SANDBOX/tool"
+    [ "$TOOL_HOME" = "$TEST_SANDBOX/tool" ]
+    [ "$PATH" = "$TEST_SANDBOX/tool:/usr/bin:/bin" ]
 }
 
-@test "setup_tool_path keeps a preset dir first" {
-    export PATH="/usr/bin:/bin"
-    local _dir="$TEST_SANDBOX/keep"
-    mkdir -p "$_dir"
-    setup_tool_path "TOOL_PATH" "$_dir"
-    setup_tool_path "TOOL_PATH" "$TEST_SANDBOX/tool"
-    # the last call wins the first place, the earlier dir stays in PATH
-    [[ "$PATH" == "$TEST_SANDBOX/tool:"* ]]
-    [[ "$PATH" == *"$_dir:"* ]]
+@test "setup_tool_path prepends the bin subdirectory" {
+    PATH="/usr/bin:/bin"
+    setup_tool_path TOOL_HOME "$TEST_SANDBOX/tool" /bin
+    [ "$TOOL_HOME" = "$TEST_SANDBOX/tool" ]
+    [ "$PATH" = "$TEST_SANDBOX/tool/bin:/usr/bin:/bin" ]
 }
 
-@test "docker fallback uses the native binary when present" {
-    # a fake native binary: the fallback returns 0 and defines no alias
-    mkdir -p "$TEST_SANDBOX/bin"
-    printf '#!/usr/bin/env bash\necho native\n' > "$TEST_SANDBOX/bin/nativetool"
-    chmod +x "$TEST_SANDBOX/bin/nativetool"
-    export PATH="$TEST_SANDBOX/bin:$PATH"
-    run _myflec_docker_fallback nativetool fake/image
-    [ "$status" -eq 0 ]
-    ! alias -p 2>/dev/null | grep -q "nativetool"
+@test "setup_tool_path leaves a dir already in PATH where it is" {
+    PATH="/usr/bin:$TEST_SANDBOX/tool:/bin"
+    setup_tool_path TOOL_HOME "$TEST_SANDBOX/tool"
+    [ "$PATH" = "/usr/bin:$TEST_SANDBOX/tool:/bin" ]
 }
 
-@test "docker fallback aliases the tool when the binary is absent" {
-    # no native binary: the fallback defines the docker-run alias; aliases
-    # only expand in interactive shells, so the assertion runs in a shell
-    mkdir -p "$TEST_SANDBOX/bin"
-    printf '#!/usr/bin/env bash\necho docker\n' > "$TEST_SANDBOX/bin/docker"
+@test "docker fallback keeps the native binary, even with docker present" {
+    printf '#!/bin/sh\n' >"$TEST_SANDBOX/bin/nativetool"
+    printf '#!/bin/sh\n' >"$TEST_SANDBOX/bin/docker"
+    chmod +x "$TEST_SANDBOX/bin/nativetool" "$TEST_SANDBOX/bin/docker"
+    PATH="$TEST_SANDBOX/bin:$PATH"
+    # called in this shell, not through run: an alias it defined stays here
+    _myflec_docker_fallback nativetool fake/image
+    run alias nativetool
+    [ "$status" -ne 0 ]
+}
+
+@test "docker fallback aliases an absent tool to a docker run as the caller" {
+    printf '#!/bin/sh\n' >"$TEST_SANDBOX/bin/docker"
     chmod +x "$TEST_SANDBOX/bin/docker"
-    run bash -c "export PATH='$TEST_SANDBOX/bin:\$PATH'; \
-        _myflec_has() { command -v \"\$1\" >/dev/null 2>&1; }; \
-        . '$REPO/.bashrc.d/_functions.bash'; \
-        _myflec_docker_fallback absenttool fake/image; alias absenttool"
+    PATH="$TEST_SANDBOX/bin:$PATH"
+    _myflec_docker_fallback absenttool fake/image
+    run alias absenttool
     [ "$status" -eq 0 ]
-    [[ "$output" == *"fake/image"* ]]
+    [[ "$output" == *"docker run --rm"*"--user"*"fake/image"* ]]
 }

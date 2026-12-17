@@ -6,15 +6,17 @@ load helpers
 setup() {
     sandbox_home
     sandbox_git
-    mkdir -p "$HOME/.ssh"
-    ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/github.com_test_ed25519"
+    # a submodule from a local path goes through the file protocol, which
+    # git refuses to submodules by default
     git config --global protocol.file.allow always
     git init --bare -q "$TEST_SANDBOX/bare.git" -b main
-    git init -q "$TEST_SANDBOX/embed.git" -b main
-    git -C "$TEST_SANDBOX/embed.git" commit -q --allow-empty -m initial
-    sandbox_git
+    git init -q "$TEST_SANDBOX/embed" -b main
+    git -C "$TEST_SANDBOX/embed" commit -q --allow-empty -m initial
+    # shellcheck disable=SC1090
     . "$REPO/.bashrc.d/_functions.bash"
+    # shellcheck disable=SC1090
     . "$REPO/.bashrc.d/_dotfiles.bash"
+    # shellcheck disable=SC1090
     . "$REPO/.bashrc.d/_myflec.bash"
     fMyflec init "$TEST_SANDBOX/bare.git" >/dev/null
 }
@@ -23,14 +25,21 @@ teardown() {
     rm -rf "$TEST_SANDBOX"
 }
 
-@test "submodule add tracks an embedded repo and update inits it" {
-    fMyflec submodule add "$TEST_SANDBOX/embed.git" dotfiles-test/embed
+@test "submodule add tracks an embedded repo" {
+    fMyflec submodule add "$TEST_SANDBOX/embed" dotfiles-test/embed
     [ -f "$HOME/dotfiles-test/embed/.git" ]
-    local recorded
-    recorded="$(git -C "$HOME/dotfiles-test/embed" rev-parse HEAD)"
     grep -q "path = dotfiles-test/embed" "$HOME/.gitmodules"
+}
+
+@test "submodule update brings an embedded repo back to the recorded commit" {
+    local sub="$HOME/dotfiles-test/embed" recorded
+    fMyflec submodule add "$TEST_SANDBOX/embed" dotfiles-test/embed
     fMyflec backup "track the submodule" >/dev/null
-    # submodule update checks out the recorded gitlink (not the branch head)
+    recorded="$(git -C "$sub" rev-parse HEAD)"
+    # move the embedded repo off the commit the backup recorded
+    git -C "$TEST_SANDBOX/embed" commit -q --allow-empty -m second
+    git -C "$sub" pull -q
+    [ "$(git -C "$sub" rev-parse HEAD)" != "$recorded" ]
     fMyflec submodule update >/dev/null
-    [ "$(git -C "$HOME/dotfiles-test/embed" rev-parse HEAD)" = "$recorded" ]
+    [ "$(git -C "$sub" rev-parse HEAD)" = "$recorded" ]
 }
