@@ -33,3 +33,9 @@ _in_module() {
     MODULE=rust.bash CHECK='echo "$CARGO_HOME"' run _in_module
     [ "$output" = /opt/cargo ]
 }
+
+@test "nodejs: a preset NODE_OPTIONS is kept" {
+    export NODE_OPTIONS=--no-warnings
+    MODULE=nodejs.bash CHECK='echo "$NODE_OPTIONS"' run _in_module
+    [ "$output" = --no-warnings ]
+}

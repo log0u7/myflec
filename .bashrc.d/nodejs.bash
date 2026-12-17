@@ -1,6 +1,7 @@
 # ~/.bashrc.d/nodejs.bash
 
-export NODE_OPTIONS="--max-old-space-size=4096"
+# Larger V8 heap for big builds, unless NODE_OPTIONS is already set
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=4096}"
 
 setup_tool_path "NPM_CONFIG_PREFIX" "$HOME/.npm-global" "/bin"
 [ -d "$HOME/.local/share/pnpm" ] && setup_tool_path "PNPM_HOME" "$HOME/.local/share/pnpm"
