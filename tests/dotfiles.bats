@@ -63,3 +63,26 @@ first_machine() {
     [ -n "$_copy" ]
     [ "$(cat "$_copy")" = local ]
 }
+
+@test "remote add after a restore keeps the primary push target" {
+    first_machine
+    use_home "$TEST_SANDBOX/m2"
+    fMyflec restore "$TEST_SANDBOX/remote-a.git" >/dev/null 2>&1
+    fMyflec remote add "$TEST_SANDBOX/remote-b.git" >/dev/null
+    run _dot_git config --get-all remote.origin.pushurl
+    [ "${#lines[@]}" -eq 2 ]
+    [ "${lines[0]}" = "$TEST_SANDBOX/remote-a.git" ]
+    [ "${lines[1]}" = "$TEST_SANDBOX/remote-b.git" ]
+}
+
+@test "remote rm removes exactly the given push target" {
+    first_machine
+    fMyflec remote add "$TEST_SANDBOX/remote-b.git" >/dev/null
+    fMyflec remote add "$TEST_SANDBOX/remote-b.git.old" >/dev/null
+    run fMyflec remote rm "$TEST_SANDBOX/remote-b.git"
+    [ "$status" -eq 0 ]
+    run _dot_git config --get-all remote.origin.pushurl
+    [ "${lines[*]}" = "$TEST_SANDBOX/remote-a.git $TEST_SANDBOX/remote-b.git.old" ]
+    run fMyflec remote rm "$TEST_SANDBOX/not-a-target.git"
+    [ "$status" -ne 0 ]
+}

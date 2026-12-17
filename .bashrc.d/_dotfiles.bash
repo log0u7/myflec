@@ -280,7 +280,13 @@ dotfiles-addbackup() {
 		echo "Usage: myflec remote add <remote-url>"
 		return 1
 	fi
-	_dot_git remote set-url --add --push origin "$1"
+	# The first push URL replaces the implicit push to the fetch URL (the
+	# case after a restore): list the fetch URL first, or the primary
+	# target would silently stop receiving backups.
+	if [ -z "$(_dot_git config --get-all remote.origin.pushurl)" ]; then
+		_dot_git remote set-url --add --push origin "$(_dot_git remote get-url origin)" || return 1
+	fi
+	_dot_git remote set-url --add --push origin "$1" || return 1
 	echo "Added push target: $1"
 }
 
@@ -290,7 +296,10 @@ dotfiles-removebackup() {
 		echo "Usage: myflec remote rm <remote-url>"
 		return 1
 	fi
-	_dot_git remote set-url --delete --push origin "$1"
+	# set-url --delete takes an extended regex: match this exact URL only
+	local re
+	re="^$(printf '%s' "$1" | sed 's/[][\\.*^$+?(){}|]/\\&/g')\$"
+	_dot_git remote set-url --delete --push origin "$re" || return 1
 	echo "Removed push target: $1"
 }
 
