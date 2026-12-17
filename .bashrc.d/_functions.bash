@@ -5,10 +5,10 @@ setup_tool_path() {
     local var_name="$1"
     local var_value="$2"
     local bin_subpath="${3:-""}"  # Optional, e.g., "/bin"
-    
+
     # Export the variable
     export "$var_name"="$var_value"
-    
+
     # Add to PATH without duplicates
     local full_path="$var_value$bin_subpath"
     case ":$PATH:" in

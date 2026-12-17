@@ -9,4 +9,6 @@ if command -v dig >/dev/null 2>&1; then
 fi
 
 # diff --color is safe on GNU diffutils; fall back silently on other diff
-diff --color /dev/null /dev/null 2>/dev/null && alias diff='diff --color' || true
+if diff --color /dev/null /dev/null >/dev/null 2>&1; then
+    alias diff='diff --color'
+fi

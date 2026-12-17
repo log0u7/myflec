@@ -2,6 +2,6 @@
 
 # Check if the shell is running under Byobu
 if [ -n "$BYOBU" ] || [ -n "$BYOBU_SESSION" ]; then
-    # Include prompt    
+    # Include prompt
     [ -r ~/.byobu/prompt ] && . ~/.byobu/prompt
 fi
