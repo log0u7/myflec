@@ -40,9 +40,13 @@ gocd() {
     cd "$GOPATH/src/$1" && echo "Switched to Go project '$1'."
 }
 
-# Go environment setup (fallback when mise is not available)
+# Go environment setup (fallback when mise is not available). GOROOT only
+# for the official tarball in /usr/local/go: a distribution Go (/usr/bin/go)
+# finds its own root, and breaks when GOROOT points to a missing tree.
 if ! _myflec_has mise; then
-    setup_tool_path "GOROOT" "/usr/local/go" "/bin"
+    if [ -x /usr/local/go/bin/go ]; then
+        setup_tool_path "GOROOT" "/usr/local/go" "/bin"
+    fi
     setup_tool_path "GOPATH" "${GOPATH:-$HOME/go}" "/bin"
     export GOBIN="${GOBIN:-$GOPATH/bin}"
 fi
