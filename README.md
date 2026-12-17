@@ -477,7 +477,7 @@ order, then starts Starship.
 | Module | Role |
 |---|---|
 | `_aliases.bash` | Short aliases for core helpers (`calc`, `mkcd`, `extract`, `myflec`) |
-| `_config.bash` | Locale, history, pager, colors, TERM |
+| `_config.bash` | Locale (`MYFLEC_LANG`), history, pager, colors, TERM |
 | `_dotfiles.bash` | Backup toolbox behind `myflec init/backup/restore/...`, `dot` alias |
 | `_functions.bash` | Core helpers (`setup_tool_path`, `mkcd`, `extract`, `calc`, GPG, host search) |
 | `_keysbackup.bash` | Age-encrypted `~/.ssh` archive behind `myflec keys-backup/keys-restore` |
@@ -493,6 +493,15 @@ order, then starts Starship.
 
 `.bash_aliases` is sourced by the stock Debian/Ubuntu `.bashrc` and kept
 separate on purpose.
+
+`_config.bash` sets `LANG` to `MYFLEC_LANG` (default `fr_FR.UTF-8`) when
+the system provides that locale. To keep your system locale, or pick
+another one, set it in `~/.bashrc` above the MyFlec lines:
+
+```bash
+export MYFLEC_LANG=            # keep the system locale
+export MYFLEC_LANG=en_US.UTF-8 # or choose one (ignored if not installed)
+```
 
 Set `MYFLEC_DEBUG=1` to print one line per loaded module at startup:
 
