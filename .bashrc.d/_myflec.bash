@@ -625,7 +625,7 @@ _myflec_update() {
 	_new="$(mktemp -d)" || return 1
 	git -C "$_repo" archive HEAD .bashrc.d | tar -x -C "$_new" || return 1
 
-	local -a _add=() _upd=() _keep=() _local=() _del=() _drop=()
+	local -a _add=() _upd=() _keep=() _mine=() _del=() _drop=()
 	local _f _name _blob
 	for _f in "$_new"/.bashrc.d/*; do
 		_name="${_f##*/}"
@@ -638,7 +638,7 @@ _myflec_update() {
 			if _myflec_shipped ".bashrc.d/$_name" "$_blob"; then
 				_upd+=("$_name")
 			elif [ -n "$_base" ] && git -C "$_repo" diff --quiet "$_base" HEAD -- ".bashrc.d/$_name"; then
-				_local+=("$_name")
+				_mine+=("$_name")
 			else
 				_keep+=("$_name")
 			fi
@@ -660,7 +660,7 @@ _myflec_update() {
 	local _total=$((${#_add[@]} + ${#_upd[@]} + ${#_keep[@]} + ${#_del[@]}))
 	if [ "$_total" -eq 0 ]; then
 		echo "myflec update: ~/.bashrc.d is up to date ($(git -C "$_repo" log --format=%h -1))."
-		_myflec_update_list "Kept, your changes (unchanged upstream)" "${_local[@]}"
+		_myflec_update_list "Kept, your changes (unchanged upstream)" "${_mine[@]}"
 		_myflec_update_list "Kept, your changes (removed upstream)" "${_drop[@]}"
 		rm -rf "$_new"
 		_myflec_record
@@ -679,7 +679,7 @@ _myflec_update() {
 	_myflec_update_list "Updated" "${_upd[@]}"
 	_myflec_update_list "Removed" "${_del[@]}"
 	_myflec_update_list "Kept, your changes (new version saved as <file>.myflec-new)" "${_keep[@]}"
-	_myflec_update_list "Kept, your changes (unchanged upstream)" "${_local[@]}"
+	_myflec_update_list "Kept, your changes (unchanged upstream)" "${_mine[@]}"
 	_myflec_update_list "Kept, your changes (removed upstream)" "${_drop[@]}"
 
 	local _backup_dir
