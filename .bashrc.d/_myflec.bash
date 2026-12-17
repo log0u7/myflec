@@ -349,7 +349,7 @@ _myflec_reload_full() {
 # contents until needed), fetched from MYFLEC_URL or the public mirrors in
 # turn; with -C <clone> or MYFLEC_REPO, from a local clone instead.
 
-_MYFLEC_MIRRORS="https://github.com/log0u7/myflec.git https://gitlab.com/log0u7/myflec.git https://notabug.org/log0u7/myflec.git"
+_MYFLEC_MIRRORS="https://github.com/log0u7/myflec.git https://gitlab.com/log0u7/myflec.git"
 
 # Parse "[-C repo] [--yes]" for deploy/update. Sets _repo (empty: online),
 # _local (1 for a local clone) and _assume_yes in the caller's scope.
@@ -509,7 +509,7 @@ _myflec_deploy() {
 # Informative checks of the identity setup (never fail the deploy)
 _myflec_deploy_checks() {
 	local _forge _ident _ident_ok
-	for _forge in github.com gitlab.com notabug.org; do
+	for _forge in github.com gitlab.com; do
 		_ident_ok=0
 		# ssh -G lists several identityfile entries (defaults first, paths
 		# possibly starting with a literal ~): pass as soon as ONE exists.

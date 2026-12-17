@@ -60,6 +60,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CONTRIBUTING release steps and checks, AGENTS invariants, SSH.md and
   GIT-IDENTITY.md accuracy, README recovery recipes
 
+### Removed
+
+- NotABug, as a mirror and as a forge: the service is gone. The installer
+  and `myflec deploy`/`update` no longer try it after GitHub and GitLab,
+  deploy no longer checks an SSH identity for it (one warning less per
+  deploy), and the `.ssh/config` template and the docs drop it. A
+  `MYFLEC_URL` pointing at NotABug stops working
+
 ### Fixed
 
 - GitLab CI: the shellcheck job stopped after the syntax check (`exit`

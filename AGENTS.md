@@ -94,7 +94,7 @@ Two orthogonal axes:
 Key naming convention: `<forge>_<label>_<type>`
 (e.g. `github.com_perso_ed25519`, `gitlab.com_work_ed25519`).
 
-Forges: `github.com`, `gitlab.com`, `notabug.org`.
+Forges: `github.com`, `gitlab.com`.
 
 ### Advanced SSH patterns (documented in SSH.md)
 
