@@ -73,3 +73,20 @@ jobs:
 
       - name: Run the bats suite
         run: bats --tap tests/
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+
+      - name: Scan the whole history for secrets
+        run: |
+          # gitleaks v8.24.3, as in .pre-commit-config.yaml, pinned by the
+          # SHA256 of the official checksums file
+          version="8.24.3"
+          sha256="9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c"
+          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz"
+          echo "${sha256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks git --no-banner --redact -v .
