@@ -60,7 +60,7 @@ if _myflec_has docker; then
 
 	# Miscellaneous
 	alias dinspect='docker inspect'                                  # Inspect a container or image
-	alias dip='docker inspect -f "{{ .NetworkSettings.IPAddress }}"' # Get container IP
+	alias dip='docker inspect -f "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}"' # Get container IP(s), every network
 	alias dport='docker port'                                        # Show port mappings
 	alias dtop='docker top'                                          # Show running processes inside a container
 fi
