@@ -463,10 +463,14 @@ _myflec_deploy() {
 		fi
 		echo "Source: $(git -C "$_repo" log --format='%h (%cs) %s' -1)"
 	fi
-	local -a _flags=(-a --exclude-from "$_src/myflec.exclude.lst")
+	# Files and their times only, never the attributes of the directories
+	# written into: with -a, rsync would give $HOME, ~/.config and
+	# ~/.bashrc.d the mode of the source copy (a 0700 temp dir, or a clone
+	# made under umask 002). New files follow the umask.
+	local -a _flags=(-rltO --exclude-from "$_src/myflec.exclude.lst")
 
 	echo "Dry run (real target: \$HOME):"
-	_stats="$(rsync -avn --stats "${_flags[@]}" "$_src/" "$HOME/")"
+	_stats="$(rsync -vn --stats "${_flags[@]}" "$_src/" "$HOME/")"
 	_rc=$?
 	echo "$_stats"
 	# A failed dry run (rsync missing, unreadable target) is not "nothing
