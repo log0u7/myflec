@@ -50,3 +50,16 @@ first_machine() {
     run fMyflec changes
     [[ "${lines[0]}" == "## main...origin/main"* ]]
 }
+
+@test "restore keeps the files it overwrites under XDG_STATE_HOME" {
+    first_machine
+    use_home "$TEST_SANDBOX/m2"
+    echo local >.myrc
+    run fMyflec restore "$TEST_SANDBOX/remote-a.git"
+    [ "$status" -eq 0 ]
+    [ "$(cat .myrc)" = one ]
+    local _copy
+    _copy="$(find "$XDG_STATE_HOME/myflec-backup" -path '*-restore/.myrc')"
+    [ -n "$_copy" ]
+    [ "$(cat "$_copy")" = local ]
+}

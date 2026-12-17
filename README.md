@@ -229,8 +229,9 @@ myflec backup "update foo"      # commit and push everywhere
 myflec restore git@github.com:user/dotfiles.git
 ```
 
-Files that would be overwritten are backed up to a temporary directory
-first; the path is printed. Submodules, if any, are restored too.
+Files that would be overwritten are first copied under
+`~/.local/state/myflec-backup/<date>-restore/`; the path is printed.
+Submodules, if any, are restored too.
 
 To stop tracking a file without deleting it: `myflec rm <path>`.
 

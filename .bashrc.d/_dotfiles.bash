@@ -81,8 +81,8 @@ To get your configuration back on a fresh machine:
    git --git-dir=$HOME/.dotfiles remote -v
    ```
 
-   Files that would be overwritten are backed up to a temporary directory
-   first; the path is printed.
+   Files that would be overwritten are first copied under
+   `~/.local/state/myflec-backup/`; the path is printed.
 
 3. Restore the SSH keys (they are **not** in this repo in clear text):
 
@@ -204,22 +204,30 @@ dotfiles-restore() {
 	branch="$(_dot_git symbolic-ref --short HEAD 2>/dev/null)"
 	[ -n "$branch" ] && _dot_git branch -q --set-upstream-to="origin/$branch" "$branch"
 
-	# Check out the work tree, backing up files that would be overwritten
-	local tmp_backup
-	tmp_backup="$(mktemp -d)"
-
-	if ! _dot_git checkout 2>"$tmp_backup/checkout.err"; then
+	# Check out the work tree. The files it would overwrite are copied
+	# first under the MyFlec state dir (like deploy and update backups, and
+	# unlike /tmp, it survives a reboot); a failed copy stops the restore.
+	local err backup file failed=""
+	err="$(mktemp)" || return 1
+	if ! _dot_git checkout 2>"$err"; then
+		backup="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$(date +%F-%H%M%S)-restore"
 		echo "Some files conflict with existing ones." >&2
-		echo "Backing up conflicting files to $tmp_backup/conflicts/" >&2
+		echo "Backing up conflicting files to $backup/" >&2
 		# git lists the conflicting paths as tab-indented lines
-		grep '^\s' "$tmp_backup/checkout.err" | sed 's/^\s*//' | while read -r file; do
-			mkdir -p "$(dirname "$tmp_backup/conflicts/$file")"
-			[ -f "$HOME/$file" ] && cp "$HOME/$file" "$tmp_backup/conflicts/$file"
-		done
-
+		while IFS= read -r file; do
+			[ -f "$HOME/$file" ] || continue
+			mkdir -p "$(dirname "$backup/$file")" &&
+				cp -p "$HOME/$file" "$backup/$file" || failed=1
+		done < <(sed -n 's/^[[:space:]]\{1,\}//p' "$err")
+		rm -f "$err"
+		if [ -n "$failed" ]; then
+			echo "Error: backup incomplete, nothing overwritten. Check $backup/" >&2
+			return 1
+		fi
 		_dot_git checkout -f || return 1
-		echo "Conflicting files backed up to: $tmp_backup/conflicts/"
+		echo "Conflicting files backed up to: $backup/"
 	fi
+	rm -f "$err"
 
 	# Recovery README: generated only if missing, never overwrites
 	_dotfiles_generate_readme
