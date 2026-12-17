@@ -27,3 +27,9 @@ _in_module() {
     REPO="$REPO" MODULE=go.bash CHECK='echo "${GOROOT:-unset}"' run _in_module
     [ "$output" = unset ]
 }
+
+@test "rust: a preset CARGO_HOME is kept" {
+    export CARGO_HOME=/opt/cargo
+    MODULE=rust.bash CHECK='echo "$CARGO_HOME"' run _in_module
+    [ "$output" = /opt/cargo ]
+}

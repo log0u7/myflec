@@ -37,5 +37,5 @@ if ! _myflec_has mise; then
     alias clippy='rustup component add clippy'     # Install Clippy linter
 fi
 
-# Rustup env
-setup_tool_path "CARGO_HOME" "$HOME/.cargo" "/bin"
+# Rustup env (a CARGO_HOME set before MyFlec wins)
+setup_tool_path "CARGO_HOME" "${CARGO_HOME:-$HOME/.cargo}" "/bin"
