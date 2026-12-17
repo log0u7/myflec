@@ -27,9 +27,9 @@ if _myflec_has fzf; then
         export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
     fi
 
-    # Use bat (if available) as the previewer for fzf
+    # Previews: bat (if available) for files, lsd (else ls) for directories
     if _myflec_has bat; then
         export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always {}'"
-        export FZF_ALT_C_OPTS="--preview 'lsd --tree {} 2>/dev/null || ls {}'"
     fi
+    export FZF_ALT_C_OPTS="--preview 'lsd --tree {} 2>/dev/null || ls {}'"
 fi
