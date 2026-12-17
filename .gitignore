@@ -11,6 +11,8 @@
 !install.sh
 !assets/
 !assets/*
+!tests/
+!tests/*
 !myflec.exclude.lst
 !keys-backup.conf.example
 !.bash_*
