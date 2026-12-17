@@ -7,6 +7,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `MYFLEC_LANG`: the locale `_config.bash` sets (default `fr_FR.UTF-8`,
+  only when installed, as before); an empty value keeps the system locale
+- The installer warns when `~/.bashrc` already sources every file of
+  `~/.bashrc.d` (stock Fedora and RHEL loop), and README Troubleshooting
+  explains the fix; README gains a Requirements section
+- `.ssh/config.d/work`: the `app.internal.lab` (ProxyJump), `socks5` and
+  `tunnel-app` examples SSH.md documents
+- CI: gitleaks scans the whole history; the bats suite also runs on GitLab
+  CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
+  linted; the actionlint download is checked against its SHA256
+- bats suite: 39 tests (deploy, backup and restore contracts, reload,
+  keys-backup, status, locale, fnox, atuin, language modules), sharing a
+  sandbox setup (`tests/helpers.bash`)
+
+### Changed
+
+- **Breaking**: aliases that shadowed real commands are renamed: `nl` ->
+  `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
+  (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`
+  (`rustup component add`)
+- `myflec status` shows the installed version (`git describe` of the
+  installed commit), the number of push targets and `~` paths; `status`
+  and `reload` reject unknown options; prompts accept `Y` and `YES`
+- The recovery README of the backup repo is embedded in `_dotfiles.bash`:
+  deploy no longer writes `~/dotfiles-README.md` (delete it if present)
+- `dot` is usable right after `myflec init` or `myflec restore`
+- fnox: completion through `fnox completion`, `fnd` runs `fnox remove`;
+  `mig` runs `mise use -g` (`mise global` is deprecated)
+- The python helpers (`venv`, `pyv`, `pyrun`...) call `python3`
+- No emoji in the sources (MYFLEC_DEBUG check mark, starship battery
+  glyph); starship comments in English
+- SECURITY scope and supported versions, issue and PR templates,
+  CONTRIBUTING release steps and checks, AGENTS invariants, SSH.md and
+  GIT-IDENTITY.md accuracy, README recovery recipes
+
+### Fixed
+
+- `myflec deploy` copied `tests/` into `~/tests/` (since 0.9.0): delete
+  that directory if a deploy created it
+- `myflec deploy` without rsync, or with any failed dry run, said "nothing
+  to deploy", exited 0 and recorded the version as installed
+- `myflec reload` dropped every alias defined before MyFlec (stock
+  `~/.bashrc`, `~/.bash_aliases`, yours)
+- `myflec restore`: the next `myflec backup` could not push (no upstream),
+  conflicting files were backed up to `/tmp`, and a failed copy did not
+  stop the overwrite. With git < 2.37 (Ubuntu 22.04), the first backup
+  after `myflec init` did not push either
+- `myflec remote add` after a restore dropped the primary push target;
+  `myflec remote rm` removed every URL matching the given one as a regex
+- `myflec status`: the dotfiles line always said `clean`, and the version
+  could be newer than the installed one
+- fnox: secrets were never loaded (the hook called a nonexistent
+  `fnox load` before every prompt)
+- ssh: with keychain 2.x (Debian, Ubuntu) the agent fallback never started
+  and every shell printed `unknown option --no-gui`; `sshkg` failed
+  without `~/.ssh`
+- atuin: ble.sh was not detected, so bash-preexec was stacked on it and
+  the up-arrow binding disabled
+- keys-backup: the config file overrode the environment (and rewrote the
+  exported variables); a relative `KEYSBACKUP_DEST` followed the current
+  directory. keys-restore extracted files outside `~/.ssh`, reported a
+  failed extraction as a success, and looked up a bare archive name in
+  `$HOME`
+- bash < 5.2 printed `patsub_replacement: invalid shell option name` at
+  every start
+- go: `GOROOT=/usr/local/go` was forced without Go there (breaking a
+  distribution Go); a preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
+- fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
+  without bat
+- `dip` printed nothing for containers on user-defined networks,
+  `extract` refused `.tar.xz` and zstd archives, `searchhosts` printed grep
+  warnings and missed `~/.ssh/config`, and `dotfiles-init` and the GPG
+  helpers leaked variables into the shell
+- The background update check could prompt on the terminal (ssh
+  `MYFLEC_URL`)
+- CHANGELOG: 0.4.1 entries duplicated into 0.5.0, missing 0.8.0 link
+
 ## [0.9.1] - 2026-12-17
 
 ### Changed
