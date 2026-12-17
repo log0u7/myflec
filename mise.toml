@@ -1,0 +1,16 @@
+# mise.toml: the development tools of MyFlec (tests and lint), pinned so
+# local runs and both CIs (GitHub, GitLab) use the same versions:
+#
+#   mise trust && mise install       # once per clone
+#   mise x -- bats --tap tests/      # CONTRIBUTING.md, Testing Your Changes
+#
+# Repo-only: myflec.exclude.lst keeps it out of the deploy, it never reaches
+# $HOME. Not to be confused with mise.toml.example, the template for your
+# own projects.
+
+[tools]
+age = "1.4.0"
+bats = "1.14.0"
+# 0.12 adds SC2337 (grep -q at the end of a pipe in _keysbackup.bash):
+# bump together with that fix
+shellcheck = "0.11.0"

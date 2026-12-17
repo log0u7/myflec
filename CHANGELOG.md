@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - bats suite: 39 tests (deploy, backup and restore contracts, reload,
   keys-backup, status, locale, fnox, atuin, language modules), sharing a
   sandbox setup (`tests/helpers.bash`)
+- `mise.toml` pins the development tools (bats 1.14.0, age 1.4.0,
+  shellcheck 0.11.0): `mise install` gives a local run the versions both
+  CIs use. Repo-only, never deployed; `mise.toml.example` stays the
+  template for your own projects
 
 ### Changed
 
@@ -46,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- GitLab CI: the shellcheck job stopped after the syntax check (`exit`
+  ends the job's shell), so shellcheck and the smoke tests never ran there
 - `myflec deploy` copied `tests/` into `~/tests/` (since 0.9.0): delete
   that directory if a deploy created it
 - `myflec deploy` without rsync, or with any failed dry run, said "nothing

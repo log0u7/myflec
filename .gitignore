@@ -16,6 +16,7 @@
 !tests/*
 !myflec.exclude.lst
 !keys-backup.conf.example
+!mise.toml
 !mise.toml.example
 !fnox.toml.example
 !.bash_*
