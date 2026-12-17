@@ -13,7 +13,7 @@ alias gorebuild='go clean && go build'           # Clean and rebuild project
 alias goclean='go clean -cache'                  # Clear build cache
 alias gorunmain='go run main.go'                 # Run main.go
 alias goinstall='go install'                     # Install Go binary
-alias gofmt='gofmt -w .'                         # Format Go code
+alias gofmtw='gofmt -w .'                        # Format Go code in place (gofmt itself untouched)
 alias govet='go vet ./...'                       # Static code analysis
 alias golint='golangci-lint run'                 # Run Go linter (requires golangci-lint)
 alias godo='godoc -http=:6060'                   # Serve Go documentation locally
