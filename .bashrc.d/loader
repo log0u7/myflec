@@ -3,7 +3,7 @@
 
 # Debug symbol with UTF-8/ASCII fallback
 case "${LC_ALL:-${LANG:-}}" in
-    *UTF-8*|*utf8*) _myflec_ok="✅" ;;
+    *UTF-8*|*utf8*) _myflec_ok="✓" ;;
     *) _myflec_ok="+" ;;
 esac
 
