@@ -79,10 +79,13 @@ flowchart LR
 ```mermaid
 flowchart TD
     MAIN[".ssh/config"] --> INC["Include config.d/*"]
+    INC --> F[".ssh/config.d/forges"]
     INC --> W[".ssh/config.d/work"]
     INC --> P[".ssh/config.d/private"]
     INC --> L[".ssh/config.d/lab"]
-    W --> W1["Host *.company.work\nHost bastion.*\nHost *.deploy.lab"]
+    MAIN --> M1["Host github.com(-work)\nHost gitlab.com(-work)\nHost notabug.org"]
+    F --> F1["Host github.com github.com-work\nHost gitlab.com gitlab.com-work\n(SSH over 443)"]
+    W --> W1["Host bastion.company.work\nHost socks5, tunnel-app\nHost *.company.work\nHost *.deploy.lab"]
     P --> P1["Host *.domain.private\nHost git.domain.private"]
     L --> L1["Host *.lab.example\nHost 192.168.*"]
 ```
@@ -208,7 +211,7 @@ ssh server01.company.work   # slow (TCP + auth)
 ssh server01.company.work   # instant (reuses control socket)
 ```
 
-**Config** (all `config.d` files):
+**Config** (`config.d/work`, `private` and `lab`):
 
 ```
 ControlPath ~/.ssh/cm-%r@%h:%p
@@ -246,8 +249,8 @@ Host *.lab.example
 ```
 
 **Order matters**: SSH reads config top to bottom, first match per parameter
-wins. Put specific host blocks before wildcards define broad defaults after
-them.
+wins. Put specific host blocks first, and the wildcards that define broad
+defaults after them.
 
 ### 6. Multiple keys (fallback)
 
@@ -288,7 +291,7 @@ curl --socks5 localhost:9050 https://internal.example.com
 git clone git@git.company.work:team/project.git
 ```
 
-**Config** (dedicated host stanza in `.ssh/config`):
+**Config** (`.ssh/config.d/work`):
 
 ```
 Host socks5
@@ -318,7 +321,7 @@ without a SOCKS proxy.
 ```bash
 # Forward remote port 443 to localhost:4443
 ssh -f -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes \
-    -L 0.0.0.0:4443:app.internal.lab:443 bastion.company.work
+    -L 4443:app.internal.lab:443 bastion.company.work
 
 # Access the service locally
 curl https://localhost:4443
@@ -328,7 +331,7 @@ curl https://localhost:4443
 
 ```
 Host tunnel-app
-    HostName bastion.company.work
+    HostName jump.company.work
     User companyuser
     IdentityFile ~/.ssh/company.work_companyuser_ed25519
     IdentitiesOnly yes
@@ -339,8 +342,10 @@ Host tunnel-app
 
 Then start with: `ssh -f -N tunnel-app`
 
-- `-L 0.0.0.0:4443:target:443`: listen on all interfaces (`0.0.0.0`) on
-  port `4443`, forward connections to `target:443` through the bastion.
+- `-L 4443:target:443`: listen on `localhost:4443`, forward connections to
+  `target:443` through the bastion. Avoid `-L 0.0.0.0:4443:...`: it listens
+  on every interface and exposes the internal service to your whole
+  network.
 - `-f`: fork to background (no shell).
 - `-N`: do not execute a remote command (pure tunnel).
 - `-o ServerAliveInterval=30`: send keepalive every 30 seconds, drop stale
