@@ -266,25 +266,54 @@ _myflec_status() {
 		done < <(_myflec_modules "$_dir")
 	fi
 }
-# Unset previously tracked myflec aliases (preserves user aliases)
+# Alias bookkeeping for reload. $1: the alias table ("alias name='value'"
+# lines, as 'alias -p' prints them) taken before the modules ran. The
+# aliases new or changed since then are MyFlec's (_MYFLEC_ALIASES); the
+# definitions they replaced are kept in _MYFLEC_ALIASES_SHADOWED.
+_myflec_track_aliases() {
+	local _line _name
+	local -a _before _changed
+	local -A _was=()
+	mapfile -t _before <<<"$1"
+	for _line in "${_before[@]}"; do
+		[ -n "$_line" ] || continue
+		_name="${_line#alias }"
+		_was["${_name%%=*}"]="$_line"
+	done
+	mapfile -t _changed < <(alias -p | command grep -vxF -f <(printf '%s\n' "${_before[@]}"))
+	_MYFLEC_ALIASES=() _MYFLEC_ALIASES_SHADOWED=()
+	for _line in "${_changed[@]}"; do
+		_name="${_line#alias }"
+		_name="${_name%%=*}"
+		_MYFLEC_ALIASES+=("$_name")
+		if [ -n "${_was[$_name]:-}" ]; then
+			_MYFLEC_ALIASES_SHADOWED+=("${_was[$_name]}")
+		fi
+	done
+}
+
+# Unset MyFlec's aliases, then put back those they had replaced (e.g. ll
+# from the stock ~/.bashrc): aliases defined outside MyFlec survive.
 _myflec_unset_aliases() {
 	local _a
 	for _a in "${_MYFLEC_ALIASES[@]}"; do
 		unalias "$_a" 2>/dev/null
 	done
+	for _a in "${_MYFLEC_ALIASES_SHADOWED[@]}"; do
+		eval "$_a"
+	done
 }
 
 _myflec_reload() {
-	local _dir="$1" _f _files
+	local _dir="$1" _f _files _before
 
 	_myflec_unset_aliases
+	_before="$(alias -p)"
 	mapfile -t _files < <(_myflec_modules "$_dir")
 	for _f in "${_files[@]}"; do
 		source "$_f"
 	done
-
-	# Update tracking with current myflec aliases
-	mapfile -t _MYFLEC_ALIASES < <(alias -p | sed -n "s/^alias \([^=]*\)=.*/\1/p")
+	_myflec_track_aliases "$_before"
 
 	echo "MyFlec reloaded (modules only, hooks preserved)."
 }

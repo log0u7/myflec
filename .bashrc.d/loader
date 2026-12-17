@@ -41,16 +41,22 @@ _myflec_load() {
     fi
 }
 
+# Aliases defined before the modules (stock ~/.bashrc, ~/.bash_aliases,
+# yours) are not MyFlec's: snapshot them, so that myflec reload only
+# refreshes the aliases the modules define (_myflec_track_aliases).
+_myflec_aliases_before="$(alias -p)"
+
 mapfile -t _myflec_files < <(_myflec_modules "$HOME/.bashrc.d")
 for _myflec_file in "${_myflec_files[@]}"; do
     _myflec_load "$_myflec_file"
 done
 
-unset _myflec_ok _myflec_file _myflec_files
-unset -f _myflec_load
+if declare -F _myflec_track_aliases >/dev/null; then
+    _myflec_track_aliases "$_myflec_aliases_before"
+fi
 
-# Capture myflec-defined aliases for smart reload (unset on reload, not user aliases)
-mapfile -t _MYFLEC_ALIASES < <(alias -p | sed -n "s/^alias \([^=]*\)=.*/\1/p")
+unset _myflec_ok _myflec_file _myflec_files _myflec_aliases_before
+unset -f _myflec_load
 
 # Starship
 if _myflec_has starship; then
