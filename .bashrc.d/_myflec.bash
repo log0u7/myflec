@@ -41,14 +41,17 @@ fMyflec() {
 
 	case "$_cmd" in
 	status)
-		_myflec_status "$_dir" "${2:-}"
+		case "${2:-}" in
+		"" | --modules) _myflec_status "$_dir" "${2:-}" ;;
+		*) _myflec_need 0 1 "status [--modules]" ;;
+		esac
 		;;
 	reload)
-		if [ "${2:-}" = "--full" ]; then
-			_myflec_reload_full "$_dir"
-		else
-			_myflec_reload "$_dir"
-		fi
+		case "${2:-}" in
+		"") _myflec_reload "$_dir" ;;
+		--full) _myflec_reload_full "$_dir" ;;
+		*) _myflec_need 0 1 "reload [--full]" ;;
+		esac
 		;;
 	deploy)
 		shift
@@ -422,7 +425,7 @@ _myflec_confirm() {
 		read -r _answer
 	fi
 	case "$_answer" in
-	y | yes) return 0 ;;
+	[yY] | [yY][eE][sS]) return 0 ;;
 	*) return 1 ;;
 	esac
 }
