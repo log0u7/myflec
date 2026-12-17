@@ -267,7 +267,10 @@ Examples:
 
 - Keep `CHANGELOG.md` up to date (Keep a Changelog format).
 - `[Unreleased]` section accumulates changes for the next version.
-- On release: move `[Unreleased]` to a dated section, tag `vX.Y.Z`.
+- On release: move `[Unreleased]` to a dated section in a `chore(release)`
+  pull request (`main` is squash-only), then tag `vX.Y.Z` on the merge
+  commit and push the tag and `main` to every forge (CONTRIBUTING.md,
+  "Release process").
 - **Critical**: Ensure `CHANGELOG.md` sections are correctly split by version.
   The `[Unreleased]` section must be emptied, and each version section
   (`v0.4.1`, `v0.5.0`, etc.) must contain only its own changes.
