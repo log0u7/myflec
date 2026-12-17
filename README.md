@@ -170,24 +170,28 @@ left untouched.
 padded, values read-only):
 
 ```text
-MyFlec 0.9.0 (/home/logout/.bashrc.d)
+MyFlec v1.0.0 (~/.bashrc.d)
 
 update          up to date
 modules         33 (7 cores, 26 tools)
 aliases         184 defined
 agent           platform agent (SSH_AUTH_SOCK kept)
-dotfiles        ~/.dotfiles (3 remotes, clean)
+dotfiles        ~/.dotfiles (3 push targets, clean)
 keysbackup      2 archives (last 2026-12-16)
 ```
 
+- First line: the installed version (`git describe` of the installed
+  commit, e.g. `v1.0.0-3-g1a2b3c4` between releases).
 - `update`: `up to date`, or the pending change count with the exact
   command to run.
+- `aliases`: the aliases MyFlec defines (yours are not counted).
 - `agent`: the wiring the cascade resolved - `platform agent
   (SSH_AUTH_SOCK kept)`, `systemd socket`, `keychain` or `none` (see
-  [SSH keys backup](#ssh-keys-backup) section notes and SSH.md).
+  [SSH agent](SSH.md#ssh-agent-headless) in SSH.md).
+- `dotfiles`: the backup repo, its push targets, and `dirty` when tracked
+  files changed since the last backup.
 - `keysbackup`: `N archives (last date)`, `ready (no archive yet)` when
   the config is set but nothing was sealed yet, or `unconfigured`.
-- `dotfiles`: the bare backup repo state.
 
 The loaded modules list ships with the summary using
 `myflec status --modules`.

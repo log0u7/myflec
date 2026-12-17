@@ -7,7 +7,7 @@
 #
 # Usage:
 #   myflec                          -> show help
-#   myflec status                   -> list all modules (core then tool) with a count
+#   myflec status [--modules]       -> state summary (--modules: the loaded modules)
 #   myflec reload [--full]          -> re-source modules (--full: the whole loader)
 #   myflec deploy [-C repo] [--yes] -> install into $HOME (dry run, confirm, backup, checks)
 #   myflec update [-C repo] [--yes] -> update ~/.bashrc.d, keeping local changes
@@ -23,6 +23,8 @@
 #   myflec changes                  -> short status of tracked files
 #   myflec files                    -> list tracked files
 #   myflec remote [add|rm <url>]    -> list, add or remove push targets
+#   myflec keys-backup [message]    -> seal ~/.ssh in an age archive, commit, push
+#   myflec keys-restore <archive>   -> decrypt a keys archive into $HOME
 #   myflec help                     -> show help
 #
 # Internals:
@@ -167,6 +169,15 @@ Notes:
 EOF
 }
 
+# Show a path under $HOME as ~/...
+_myflec_tilde() {
+	# shellcheck disable=SC2088 # a literal ~ for display
+	case "$1" in
+	"$HOME"/*) printf '~/%s\n' "${1#"$HOME"/}" ;;
+	*) printf '%s\n' "$1" ;;
+	esac
+}
+
 # Pluralize a count: "1 core" / "7 cores". Third arg = irregular plural.
 _myflec_plural() {
 	local _n="$1" _one="$2" _many="${3:-${2}s}"
@@ -182,14 +193,14 @@ _myflec_status() {
 	local _f _name _kind _core=0 _tools=0
 	local _total_aliases=${#_MYFLEC_ALIASES[@]}
 
-	# update: the deployed commit vs the background update check
+	# update: the installed commit vs the background update check
 	local _state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec"
-	local _update="up to date"
-	if [ -r "$_state_dir/deployed" ] && [ -r "$_state_dir/update-check" ]; then
-		local _base _b _h _n
-		_base="$(<"$_state_dir/deployed")"
+	local _base="" _update="up to date"
+	[ -r "$_state_dir/deployed" ] && _base="$(<"$_state_dir/deployed")"
+	if [ -n "$_base" ] && [ -r "$_state_dir/update-check" ]; then
+		local _b _h _n
 		read -r _b _h _n <"$_state_dir/update-check" 2>/dev/null || true
-		if [ "${_b:-}" = "$_base" ] && [ "${_n:-0}" -gt 0 ]; then
+		if [ "${_b:-}" = "$_base" ] && [ "${_n:-0}" -gt 0 ] 2>/dev/null; then
 			_update="$_n change(s) available, run: myflec update"
 		fi
 	fi
@@ -198,13 +209,14 @@ _myflec_status() {
 	local _agent="none"
 	declare -F _myflec_ssh_agent_state >/dev/null && _agent="$(_myflec_ssh_agent_state)"
 
-	# dotfiles: the bare backup repo state
-	local _dot="$HOME/.dotfiles" _dot_state="not initialized"
-	if [ -d "$_dot" ]; then
-		local _remotes _clean="clean"
-		_remotes=$(git -C "$_dot" remote 2>/dev/null | wc -l)
-		[ -n "$(git -C "$_dot" status --porcelain 2>/dev/null)" ] && _clean="dirty"
-		_dot_state="$_dot ($_remotes remotes, $_clean)"
+	# dotfiles: the bare backup repo state, through _dot_git (a bare repo
+	# has no work tree of its own: plain git status cannot see changes)
+	local _dot_state="not initialized"
+	if declare -F _dot_git >/dev/null && [ -d "$_DOTFILES_DIR" ]; then
+		local _targets _clean="clean"
+		_targets=$(_dot_git remote -v 2>/dev/null | grep -c ' (push)$')
+		[ -n "$(_dot_git status --porcelain 2>/dev/null)" ] && _clean="dirty"
+		_dot_state="$(_myflec_tilde "$_DOTFILES_DIR") ($(_myflec_plural "$_targets" "push target"), $_clean)"
 	fi
 
 	# keysbackup: the archive state via the module own config loader
@@ -235,16 +247,17 @@ _myflec_status() {
 		esac
 	done < <(_myflec_modules "$_dir")
 
-	# version: best-effort from the online cache (the deployed state does
-	# not carry a version)
-	local _version=""
-	local _cache="${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo"
-	[ -d "$_cache" ] && _version=$(git -C "$_cache" describe --tags --abbrev=0 2>/dev/null)
-	if [ -n "$_version" ]; then
-		echo "MyFlec $_version ($_dir)"
-	else
-		echo "MyFlec ($_dir)"
+	# version: the installed commit described by the online cache, else by
+	# the local clone (the cache HEAD may be newer than what is installed)
+	local _version="" _src
+	if [ -n "$_base" ]; then
+		for _src in "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo" "${MYFLEC_REPO:-}"; do
+			if [ -n "$_src" ] && [ -d "$_src" ]; then
+				_version=$(git -C "$_src" describe --tags "$_base" 2>/dev/null) && break
+			fi
+		done
 	fi
+	echo "MyFlec ${_version:+$_version }($(_myflec_tilde "$_dir"))"
 	echo ""
 	printf "%-16s%s\n" "update" "$_update"
 	printf "%-16s%s ($(_myflec_plural "$_core" core), $(_myflec_plural "$_tools" tool))\n" "modules" "$((_core + _tools))"
