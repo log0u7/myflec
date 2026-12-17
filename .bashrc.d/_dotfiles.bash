@@ -263,7 +263,13 @@ dotfiles-backup() {
 	fi
 
 	_dot_git commit -m "$msg" || return 1
-	_dot_git push
+	# First push of a branch: set its upstream explicitly. git < 2.37
+	# (Ubuntu 22.04 ships 2.34) ignores push.autoSetupRemote.
+	if _dot_git rev-parse --abbrev-ref '@{upstream}' >/dev/null 2>&1; then
+		_dot_git push
+	else
+		_dot_git push -u origin HEAD
+	fi
 }
 
 # ---- Sync --------------------------------------------------------------

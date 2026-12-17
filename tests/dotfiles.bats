@@ -86,3 +86,16 @@ first_machine() {
     run fMyflec remote rm "$TEST_SANDBOX/not-a-target.git"
     [ "$status" -ne 0 ]
 }
+
+@test "the first backup sets the upstream without push.autoSetupRemote" {
+    # git < 2.37 (Ubuntu 22.04 ships 2.34) ignores push.autoSetupRemote
+    use_home "$TEST_SANDBOX/m1"
+    fMyflec init "$TEST_SANDBOX/remote-a.git" >/dev/null
+    _dot_git config --unset push.autoSetupRemote
+    printf '*\n!.myrc\n!.gitignore\n' >.gitignore
+    echo one >.myrc
+    fMyflec add .gitignore .myrc
+    run fMyflec backup "first"
+    [ "$status" -eq 0 ]
+    [ "$(git -C "$TEST_SANDBOX/remote-a.git" rev-list --count main)" -eq 1 ]
+}
