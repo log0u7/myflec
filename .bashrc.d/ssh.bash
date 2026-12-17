@@ -53,6 +53,8 @@ fSshKeygen(){
     fi
     user=${email%@*}
     domain=${email#*@}
+    # A fresh account has no ~/.ssh yet: ssh-keygen -f would fail
+    mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh" || return
     for type in rsa4096 ed25519; do
         key="${domain}_${user}_${type}"
         if [ -f "$HOME/.ssh/$key" ]; then
