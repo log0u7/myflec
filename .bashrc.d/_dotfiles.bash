@@ -155,6 +155,7 @@ dotfiles-init() {
 	_dot_git remote set-url --add --push origin "$primary"
 
 	# Add extra push URLs (multi-forge)
+	local url
 	for url in "$@"; do
 		_dot_git remote set-url --add --push origin "$url"
 	done

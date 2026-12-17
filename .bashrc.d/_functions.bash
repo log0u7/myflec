@@ -58,6 +58,7 @@ fExtract() {
 
 # GPG Symetric Cipher
 fSimpleGpgFileCipher(){
+  local vFile
   for vFile in "$@"; do
     [[ -s "$vFile" ]] && gpg -c "$vFile"
   done
@@ -65,6 +66,7 @@ fSimpleGpgFileCipher(){
 
 # GPG Uncipher
 fSimpleGpgFileUncipher(){
+  local vFile
   for vFile in "$@"; do
     [[ -s "$vFile" ]] && gpg "$vFile"
   done
