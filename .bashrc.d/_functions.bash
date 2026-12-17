@@ -86,14 +86,15 @@ fCalc()
     if [[ -z "$*" ]]; then bc -q; else bc <<< "$*"; fi
 }
 
-# list of hosts
+# Host names and aliases of the SSH config (~/.ssh/config and config.d)
+# matching a pattern: every name of a "Host a b c" line, and HostName values
 fSearchHosts()
 {
     if [[ -z "$*" ]]; then return 1; fi
     local f
-    for f in ~/.ssh/config.d/*; do
+    for f in ~/.ssh/config ~/.ssh/config.d/*; do
         [ -f "$f" ] || continue
-        grep -wi 'host\|hostname' "$f"
-    done | grep -v '^\s*\#' | awk '{print $2}' | grep "$*" || true
+        grep -iE '^[[:space:]]*host(name)?[[:space:]]' "$f"
+    done | awk '{ for (i = 2; i <= NF; i++) print $i }' | grep -i -- "$*" | sort -u
 }
 
