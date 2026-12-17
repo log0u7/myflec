@@ -13,7 +13,7 @@ dotfiles collection, but suggestions, fixes, and improvements are welcome.
   zero-install tools, `_dot_git` for the backup repo.
 - Never commit secrets, private keys, real hostnames, or personal identities.
   The repository ships anonymized examples only.
-- Do not use the em dash character (`-`). Prefer a colon, comma,
+- Do not use the em dash character (U+2014). Prefer a colon, comma,
   parentheses, or a plain hyphen where a dash is needed.
 
 ## Module Conventions
@@ -67,18 +67,18 @@ This project uses [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH)
 
 ### Release process
 
-1. Ensure `CHANGELOG.md` is up to date: move `[Unreleased]` entries into a
-   new dated section.
-2. Commit the updated changelog.
-3. Tag the release: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`
-4. Push to all forges:
-   `git push github --tags && git push gitlab --tags && git push origin --tags`
-5. Update `[Unreleased]` in `CHANGELOG.md` for the next cycle.
+1. Ensure `CHANGELOG.md` is up to date: move the `[Unreleased]` entries
+   into a new dated section, leave `[Unreleased]` empty, and add the
+   compare link of the new version at the bottom.
+2. Commit the updated changelog: `chore(release): X.Y.Z`.
+3. Tag the release (annotated): `git tag -a vX.Y.Z -m "Release vX.Y.Z"`
+4. Push the branch and the tag to every forge. The maintainer's `origin`
+   has one push URL per forge (GitHub, GitLab, NotABug):
+   `git push origin main vX.Y.Z`
 
-**Important**: The demo workflow (`.github/workflows/demo.yml`) now includes
-branch filtering and concurrency control to prevent race conditions when
-pushing tags and creating the demo GIF simultaneously. All push operations
-are now sequential and protected by workflow-level locks.
+The demo workflow (`.github/workflows/demo.yml`) only runs on `main`,
+within a concurrency group: pushing a tag never races with the commit of
+a regenerated GIF.
 
 ## Testing Your Changes
 
@@ -90,11 +90,20 @@ for f in .bashrc.d/*.bash .bashrc.d/loader; do
 done
 ```
 
-Static analysis:
+Static analysis (`install.sh` is piped into bash by users: lint it too):
 
 ```bash
-shellcheck -x .bashrc.d/*.bash .bashrc.d/loader
+shellcheck -x .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases
 ```
+
+Behavior tests, in a sandbox `$HOME` (`tests/helpers.bash` sets it up):
+
+```bash
+bats --tap tests/
+```
+
+Add a test when a silent regression would cost more than ten minutes to
+diagnose (environment wiring, the deploy and backup contracts).
 
 Then verify startup behavior in a clean shell:
 
@@ -114,12 +123,14 @@ Make sure that:
 - `LANG=C MYFLEC_DEBUG=1 bash -i` shows the ASCII fallback symbol instead
   of the UTF-8 check mark.
 
-For SSH config changes, verify resolution without connecting:
+For SSH config changes, verify resolution without connecting. A relative
+`Include` resolves against `~/.ssh`, so point it at the repo copies first:
 
 ```bash
-ssh -F .ssh/config -G github.com
-ssh -F .ssh/config -G github.com-work
-ssh -F .ssh/config -G gitlab.com
+sed "s|^Include config.d/\*|Include $PWD/.ssh/config.d/*|" .ssh/config >/tmp/ssh_config
+ssh -F /tmp/ssh_config -G github.com
+ssh -F /tmp/ssh_config -G github.com-work
+ssh -F /tmp/ssh_config -G gitlab.com
 ```
 
 For rsync deployment changes, do a dry run:
@@ -128,8 +139,8 @@ For rsync deployment changes, do a dry run:
 rsync -avn --exclude-from 'myflec.exclude.lst' ./ /tmp/myflec-dryrun/
 ```
 
-Repo-only files (CI workflows, `.tape`, docs, `.gitignore`) must NOT appear
-in the rsync destination.
+Repo-only files (CI workflows, `.tape`, docs, tests, `.gitignore`) must
+NOT appear in the rsync destination; `tests/deploy.bats` checks it.
 
 ## Applying Changes to a Running Shell
 
