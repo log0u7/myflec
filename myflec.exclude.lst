@@ -14,6 +14,7 @@ profile
 install.sh
 .git
 assets
+tests
 .gitignore
 .github
 .gitlab-ci.yml

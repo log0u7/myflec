@@ -69,8 +69,10 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   mechanism (bash-preexec or ble.sh), not PROMPT_COMMAND directly. Do not
   conflate the two hook systems.
 - fzf Ctrl-R vs atuin Ctrl-R: atuin takes over if both present (last wins).
-- `assets/` directory and `CHANGELOG.md` are repo-only: whitelisted in
+- `assets/`, `tests/` and `CHANGELOG.md` are repo-only: whitelisted in
   `.gitignore` but excluded from rsync deployment (`myflec.exclude.lst`).
+  `tests/deploy.bats` fails when a tracked file other than the modules,
+  `.bash_aliases` and `.config/` would reach `$HOME`.
 - `assets/demo.tape` is the single source of truth for the terminal demo GIF.
   Regenerate only via `vhs assets/demo.tape` or the CI workflow.
 
