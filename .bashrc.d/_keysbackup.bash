@@ -113,10 +113,13 @@ _keysbackup_run() {
 # True when an archive listing ($1, one member per line) only holds .ssh
 # and what is under it: no absolute path, no '..' component, nothing else
 # of $HOME. The recipient key is public, so a hostile archive is a real
-# scenario: keys-backup only ever archives .ssh.
+# scenario: keys-backup only ever archives .ssh. grep reads a here-string,
+# never a pipe: this runs in the user's shell, and under pipefail a grep -q
+# leaving a pipe on its first match kills the writer (SIGPIPE), which
+# turned a refusal into a pass.
 _keysbackup_safe_listing() {
-	printf '%s\n' "$1" | grep -Eq '^/|(^|/)\.\.(/|$)' && return 1
-	printf '%s\n' "$1" | grep -Evq '^\.ssh(/|$)' && return 1
+	grep -Eq '^/|(^|/)\.\.(/|$)' <<<"$1" && return 1
+	grep -Evq '^\.ssh(/|$)' <<<"$1" && return 1
 	return 0
 }
 

@@ -19,11 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
   CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
   linted; the actionlint download is checked against its SHA256
-- bats suite: 39 tests (deploy, backup and restore contracts, reload,
-  keys-backup, status, locale, fnox, atuin, language modules), sharing a
-  sandbox setup (`tests/helpers.bash`)
+- bats suite: 41 tests (deploy, backup and restore contracts, reload,
+  keys-backup, update, status, locale, fnox, atuin, language modules),
+  sharing a sandbox setup (`tests/helpers.bash`)
 - `mise.toml` pins the development tools (bats 1.14.0, age 1.4.0,
-  shellcheck 0.11.0): `mise install` gives a local run the versions both
+  shellcheck 0.12.0): `mise install` gives a local run the versions both
   CIs use. Repo-only, never deployed; `mise.toml.example` stays the
   template for your own projects
 
@@ -66,6 +66,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `myflec remote rm` removed every URL matching the given one as a regex
 - `myflec status`: the dotfiles line always said `clean`, and the version
   could be newer than the installed one
+- `myflec update` in a shell with `pipefail` set: once a module's history
+  outgrew a pipe buffer, a version the repo shipped could pass for a local
+  change (kept, with a `<file>.myflec-new`) or block the update as unsaved
 - fnox: secrets were never loaded (the hook called a nonexistent
   `fnox load` before every prompt)
 - ssh: with keychain 2.x (Debian, Ubuntu) the agent fallback never started
@@ -75,9 +78,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the up-arrow binding disabled
 - keys-backup: the config file overrode the environment (and rewrote the
   exported variables); a relative `KEYSBACKUP_DEST` followed the current
-  directory. keys-restore extracted files outside `~/.ssh`, reported a
-  failed extraction as a success, and looked up a bare archive name in
-  `$HOME`
+  directory. keys-restore extracted files outside `~/.ssh` (now refused,
+  whatever the shell's `pipefail` setting), reported a failed extraction
+  as a success, and looked up a bare archive name in `$HOME`
 - bash < 5.2 printed `patsub_replacement: invalid shell option name` at
   every start
 - go: `GOROOT=/usr/local/go` was forced without Go there (breaking a
