@@ -37,9 +37,22 @@ _load_ssh() {
     mkdir -p "$TEST_SANDBOX/bin"
     cat > "$TEST_SANDBOX/bin/keychain" <<'SCRIPT'
 #!/usr/bin/env bash
-# fake keychain: emits a stable agent env, never prompts
-echo 'export SSH_AUTH_SOCK=/tmp/fake-keychain.sock'
-echo 'export SSH_AGENT_PID=424242'
+# fake keychain 2.x (Debian/Ubuntu ship 2.8.5): its option parser, where
+# an unknown option under --eval prints "false;", then a stable agent env
+eval_opt=false
+for arg; do
+    case "$arg" in
+    --eval) eval_opt=true ;;
+    --nogui | --quiet | -q) ;;
+    -*)
+        echo "keychain: unknown option $arg" >&2
+        $eval_opt && echo "false;"
+        exit 1
+        ;;
+    esac
+done
+echo 'SSH_AUTH_SOCK=/tmp/fake-keychain.sock; export SSH_AUTH_SOCK;'
+echo 'SSH_AGENT_PID=424242; export SSH_AGENT_PID;'
 SCRIPT
     chmod +x "$TEST_SANDBOX/bin/keychain"
     PATH="$TEST_SANDBOX/bin:$PATH" _load_ssh

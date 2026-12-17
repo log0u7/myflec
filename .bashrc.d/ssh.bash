@@ -15,7 +15,9 @@ if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] && \
     [ -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]; then
     export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 elif _myflec_has keychain; then
-    eval "$(keychain --eval --no-gui --quiet)"
+    # --nogui: the spelling every keychain accepts (2.x only knows it, 3.x
+    # keeps it as an alias of --no-gui)
+    eval "$(keychain --eval --nogui --quiet)"
 fi
 
 # Resolve the agent wiring the cascade picks: read-only, no side effects

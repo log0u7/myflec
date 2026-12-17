@@ -414,7 +414,7 @@ The module resolves the agent in priority order:
    unit): kept as-is, nothing to do.
 2. systemd user session with the fixed socket: shells are pointed at
    `$XDG_RUNTIME_DIR/ssh-agent.socket`.
-3. `keychain` installed: `keychain --eval --no-gui --quiet` starts or
+3. `keychain` installed: `keychain --eval --nogui --quiet` starts or
    reattaches the agent and emits the environment; no keys are passed,
    load them on demand with `fSshAdd`.
 4. Nothing matches: no agent is started (a desktop keyring covers GUI
@@ -449,8 +449,9 @@ login session: `loginctl enable-linger $USER`.
 
 On hosts without a systemd user session, install `keychain` and let the
 module pick it up: the agent is started on the first shell and reattached
-by every later one. `--no-gui` forces TTY prompts, never DISPLAY or
-SSH_ASKPASS.
+by every later one. `--nogui` forces TTY prompts, never DISPLAY or
+SSH_ASKPASS (keychain 2.x only accepts this spelling; 3.x also takes
+`--no-gui`).
 
 ### Internals
 
