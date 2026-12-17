@@ -160,7 +160,7 @@ format = '[ $time ]($style)'
 [fill]
 symbol = " "
 
-# Modules devops : texte colore sans fond (disparaissent sans trace)
+# DevOps modules: colored text, no background (they vanish without a trace)
 [python]
 symbol = " "
 style = "fg:#FCA17D"
@@ -176,9 +176,10 @@ min_time = 2000
 style = "fg:#06969A"
 format = '[ $duration ]($style)'
 
-# Batterie : uniquement en decharge (quirk 1.16 : `when` explicite obligatoire)
+# Battery: shown only while discharging (starship 1.16 quirk: an explicit
+# `when` is required)
 [custom.battery]
-command = 'printf "🔋 %s%%" "$(cat /sys/class/power_supply/BAT0/capacity)"'
+command = 'printf "󰁹 %s%%" "$(cat /sys/class/power_supply/BAT0/capacity)"'
 when = '[ "$(cat /sys/class/power_supply/BAT0/status)" = "Discharging" ]'
 style = "fg:#06969A"
 format = '[ $output ]($style)'
