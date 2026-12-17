@@ -534,6 +534,11 @@ yourself. Details, bastions, tunnels and multiplexing are in
   add `call setenv('PYTHONHOME', v:null)` to `~/.vim/vimrc`.
 - **`git push` hangs on a restricted network**: port 22 is blocked; check
   `ssh -G github.com | grep -E 'hostname|port'` (expected: port 443).
+- **`_myflec_has: command not found` at startup (Fedora, RHEL)**: the
+  stock `~/.bashrc` of these distributions sources every file of
+  `~/.bashrc.d` itself (`for rc in ~/.bashrc.d/*`), modules included.
+  Remove that loop: the MyFlec loader loads the modules, in order. The
+  installer warns when it finds it.
 
 ## Contributing
 

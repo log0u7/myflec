@@ -51,6 +51,15 @@ _myflec_install() {
 	[ -n "$_tmp" ] && rm -rf "$_tmp"
 	[ "$_rc" -eq 0 ] || return "$_rc"
 
+	# Fedora/RHEL: the stock ~/.bashrc sources every file of ~/.bashrc.d
+	# itself, so modules would load out of order, twice, with errors.
+	if grep -q 'bashrc\.d/\*' "$HOME/.bashrc" 2>/dev/null; then
+		echo "" >&2
+		echo "Warning: ~/.bashrc also sources every file of ~/.bashrc.d (the stock" >&2
+		echo "'for rc in ~/.bashrc.d/*' loop of Fedora and RHEL). Remove that loop:" >&2
+		echo "the MyFlec loader loads the modules itself, in order." >&2
+	fi
+
 	echo ""
 	echo "MyFlec is installed. Open a new shell (exec bash), then:"
 	echo "  myflec help      all commands"
