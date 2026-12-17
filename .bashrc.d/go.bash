@@ -13,7 +13,7 @@ alias gorebuild='go clean && go build'           # Clean and rebuild project
 alias goclean='go clean -cache'                  # Clear build cache
 alias gorunmain='go run main.go'                 # Run main.go
 alias goinstall='go install'                     # Install Go binary
-alias gofmt='gofmt -w .'                         # Format Go code
+alias gofmtw='gofmt -w .'                        # Format Go code in place (gofmt itself untouched)
 alias govet='go vet ./...'                       # Static code analysis
 alias golint='golangci-lint run'                 # Run Go linter (requires golangci-lint)
 alias godo='godoc -http=:6060'                   # Serve Go documentation locally
@@ -40,9 +40,13 @@ gocd() {
     cd "$GOPATH/src/$1" && echo "Switched to Go project '$1'."
 }
 
-# Go environment setup (fallback when mise is not available)
+# Go environment setup (fallback when mise is not available). GOROOT only
+# for the official tarball in /usr/local/go: a distribution Go (/usr/bin/go)
+# finds its own root, and breaks when GOROOT points to a missing tree.
 if ! _myflec_has mise; then
-    setup_tool_path "GOROOT" "/usr/local/go" "/bin"
+    if [ -x /usr/local/go/bin/go ]; then
+        setup_tool_path "GOROOT" "/usr/local/go" "/bin"
+    fi
     setup_tool_path "GOPATH" "${GOPATH:-$HOME/go}" "/bin"
     export GOBIN="${GOBIN:-$GOPATH/bin}"
 fi

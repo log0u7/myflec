@@ -1,5 +1,9 @@
 # Security Policy
 
+## Supported versions
+
+Only the latest release and `main` receive fixes.
+
 ## Reporting a vulnerability
 
 Do not open a public issue for security problems.
@@ -10,12 +14,27 @@ impact. You will get an acknowledgment within 72 hours.
 
 ## Scope
 
-- Report anything that lets untrusted input execute code, escape the
-  intended data path, or read files beyond intended scope.
-- Treat untrusted-content handling (prompt injection, parser confusion,
-  path traversal) as in scope.
+MyFlec runs in every interactive shell and writes into `$HOME`. In scope:
+
+- the installer (`install.sh`, meant to be piped into bash) and the
+  `myflec deploy` and `myflec update` paths, which write into `$HOME`;
+- `myflec keys-restore`, which extracts an archive into `$HOME` (path
+  traversal, members outside `~/.ssh`);
+- the backup commands (`myflec init`, `backup`, `restore`), which commit
+  and push files of `$HOME`;
+- anything that makes a module run untrusted input as code, leak a secret
+  (into the shell history, a log, a commit), or widen file permissions.
+
+Out of scope: the identity templates (`.ssh/`, `.gitconfig`,
+`.gitconfig.d/`), which are generic placeholders and never deployed, and
+the third-party tools MyFlec only wires (report those upstream).
 
 ## Hardening notes
 
-- Secrets are never committed: scanning runs in pre-commit and CI.
+- Secrets are never committed: gitleaks runs in pre-commit and in CI, over
+  the whole history.
+- deploy, update and restore back up every file they overwrite, under
+  `~/.local/state/myflec-backup/`; the identity templates stay out of every
+  deploy (`myflec.exclude.lst`).
+- Downloads in CI are pinned by checksum.
 - Validate inputs at trust boundaries; deny by default.

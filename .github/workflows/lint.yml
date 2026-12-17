@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   shellcheck:
     runs-on: ubuntu-latest
@@ -14,12 +17,12 @@ jobs:
         with: {submodules: recursive}
 
       - name: Install shellcheck and yamllint
-        run: sudo apt-get install -y shellcheck yamllint
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck yamllint
 
       - name: Syntax check (bash -n)
         run: |
           fail=0
-          for f in .bashrc.d/*.bash .bashrc.d/loader; do
+          for f in .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile; do
             bash -n "$f" || { echo "Syntax error: $f"; fail=1; }
           done
           exit "$fail"
@@ -27,7 +30,7 @@ jobs:
       - name: Shellcheck (-x, uses .shellcheckrc)
         run: |
           fail=0
-          for f in .bashrc.d/*.bash .bashrc.d/loader; do
+          for f in .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile tests/helpers.bash; do
             shellcheck -x -s bash "$f" || fail=1
           done
           exit "$fail"
@@ -45,18 +48,19 @@ jobs:
       - name: Yamllint
         run: |
           yamllint -d '{extends: default, rules: {line-length: disable, document-start: disable, truthy: disable}}' \
-            .github/workflows/lint.yml \
-            .github/workflows/demo.yml \
-            .gitlab-ci.yml
+            .github/workflows/*.yml .github/dependabot.yml .github/ISSUE_TEMPLATE/*.yml \
+            .gitlab-ci.yml .pre-commit-config.yaml .config/lazygit/config.yml
 
       - name: actionlint
         run: |
-          # Install actionlint v1.7.12
-          # Binary release SHA256 verified via the official checksums file
+          # actionlint v1.7.12, pinned by the SHA256 of the official
+          # checksums file: a tampered download fails the job
           version="1.7.12"
-          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz" \
-            | tar -xz actionlint
-          ./actionlint -color .github/workflows/lint.yml .github/workflows/demo.yml
+          sha256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+          curl -fsSLo actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz"
+          echo "${sha256}  actionlint.tar.gz" | sha256sum -c -
+          tar -xzf actionlint.tar.gz actionlint
+          ./actionlint -color .github/workflows/*.yml
 
   bats:
     runs-on: ubuntu-latest
@@ -65,7 +69,24 @@ jobs:
         with: {submodules: recursive}
 
       - name: Install bats
-        run: sudo apt-get install -y bats
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq bats
 
-      - name: Run the cascade tests
+      - name: Run the bats suite
         run: bats --tap tests/
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+
+      - name: Scan the whole history for secrets
+        run: |
+          # gitleaks v8.24.3, as in .pre-commit-config.yaml, pinned by the
+          # SHA256 of the official checksums file
+          version="8.24.3"
+          sha256="9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c"
+          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz"
+          echo "${sha256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks git --no-banner --redact -v .

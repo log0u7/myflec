@@ -1,6 +1,7 @@
 # ~/.bashrc.d/nodejs.bash
 
-export NODE_OPTIONS="--max-old-space-size=4096"
+# Larger V8 heap for big builds, unless NODE_OPTIONS is already set
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=4096}"
 
 setup_tool_path "NPM_CONFIG_PREFIX" "$HOME/.npm-global" "/bin"
 [ -d "$HOME/.local/share/pnpm" ] && setup_tool_path "PNPM_HOME" "$HOME/.local/share/pnpm"
@@ -17,7 +18,7 @@ alias ns='npm start'
 alias nt='npm test'
 alias nb='npm run build'
 alias nd='npm run dev'
-alias nl='npm list'
+alias nls='npm list'      # not nl: coreutils
 alias no='npm outdated'
 alias nup='npm update'
 alias nci='npm ci'
@@ -43,7 +44,7 @@ alias yup='yarn upgrade'
 alias pi='pnpm install'
 alias pa='pnpm add'
 alias pad='pnpm add --save-dev'
-alias pr='pnpm remove'
+alias prm='pnpm remove'   # not pr: coreutils
 alias prun='pnpm run'
 alias pss='pnpm start'
 alias pt='pnpm test'

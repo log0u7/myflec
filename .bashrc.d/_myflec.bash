@@ -7,7 +7,7 @@
 #
 # Usage:
 #   myflec                          -> show help
-#   myflec status                   -> list all modules (core then tool) with a count
+#   myflec status [--modules]       -> state summary (--modules: the loaded modules)
 #   myflec reload [--full]          -> re-source modules (--full: the whole loader)
 #   myflec deploy [-C repo] [--yes] -> install into $HOME (dry run, confirm, backup, checks)
 #   myflec update [-C repo] [--yes] -> update ~/.bashrc.d, keeping local changes
@@ -23,6 +23,8 @@
 #   myflec changes                  -> short status of tracked files
 #   myflec files                    -> list tracked files
 #   myflec remote [add|rm <url>]    -> list, add or remove push targets
+#   myflec keys-backup [message]    -> seal ~/.ssh in an age archive, commit, push
+#   myflec keys-restore <archive>   -> decrypt a keys archive into $HOME
 #   myflec help                     -> show help
 #
 # Internals:
@@ -39,14 +41,17 @@ fMyflec() {
 
 	case "$_cmd" in
 	status)
-		_myflec_status "$_dir" "${2:-}"
+		case "${2:-}" in
+		"" | --modules) _myflec_status "$_dir" "${2:-}" ;;
+		*) _myflec_need 0 1 "status [--modules]" ;;
+		esac
 		;;
 	reload)
-		if [ "${2:-}" = "--full" ]; then
-			_myflec_reload_full "$_dir"
-		else
-			_myflec_reload "$_dir"
-		fi
+		case "${2:-}" in
+		"") _myflec_reload "$_dir" ;;
+		--full) _myflec_reload_full "$_dir" ;;
+		*) _myflec_need 0 1 "reload [--full]" ;;
+		esac
 		;;
 	deploy)
 		shift
@@ -167,6 +172,15 @@ Notes:
 EOF
 }
 
+# Show a path under $HOME as ~/...
+_myflec_tilde() {
+	# shellcheck disable=SC2088 # a literal ~ for display
+	case "$1" in
+	"$HOME"/*) printf '~/%s\n' "${1#"$HOME"/}" ;;
+	*) printf '%s\n' "$1" ;;
+	esac
+}
+
 # Pluralize a count: "1 core" / "7 cores". Third arg = irregular plural.
 _myflec_plural() {
 	local _n="$1" _one="$2" _many="${3:-${2}s}"
@@ -182,14 +196,14 @@ _myflec_status() {
 	local _f _name _kind _core=0 _tools=0
 	local _total_aliases=${#_MYFLEC_ALIASES[@]}
 
-	# update: the deployed commit vs the background update check
+	# update: the installed commit vs the background update check
 	local _state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec"
-	local _update="up to date"
-	if [ -r "$_state_dir/deployed" ] && [ -r "$_state_dir/update-check" ]; then
-		local _base _b _h _n
-		_base="$(<"$_state_dir/deployed")"
+	local _base="" _update="up to date"
+	[ -r "$_state_dir/deployed" ] && _base="$(<"$_state_dir/deployed")"
+	if [ -n "$_base" ] && [ -r "$_state_dir/update-check" ]; then
+		local _b _h _n
 		read -r _b _h _n <"$_state_dir/update-check" 2>/dev/null || true
-		if [ "${_b:-}" = "$_base" ] && [ "${_n:-0}" -gt 0 ]; then
+		if [ "${_b:-}" = "$_base" ] && [ "${_n:-0}" -gt 0 ] 2>/dev/null; then
 			_update="$_n change(s) available, run: myflec update"
 		fi
 	fi
@@ -198,23 +212,23 @@ _myflec_status() {
 	local _agent="none"
 	declare -F _myflec_ssh_agent_state >/dev/null && _agent="$(_myflec_ssh_agent_state)"
 
-	# dotfiles: the bare backup repo state
-	local _dot="$HOME/.dotfiles" _dot_state="not initialized"
-	if [ -d "$_dot" ]; then
-		local _remotes _clean="clean"
-		_remotes=$(git -C "$_dot" remote 2>/dev/null | wc -l)
-		[ -n "$(git -C "$_dot" status --porcelain 2>/dev/null)" ] && _clean="dirty"
-		_dot_state="$_dot ($_remotes remotes, $_clean)"
+	# dotfiles: the bare backup repo state, through _dot_git (a bare repo
+	# has no work tree of its own: plain git status cannot see changes)
+	local _dot_state="not initialized"
+	if declare -F _dot_git >/dev/null && [ -d "$_DOTFILES_DIR" ]; then
+		local _targets _clean="clean"
+		_targets=$(_dot_git remote -v 2>/dev/null | grep -c ' (push)$')
+		[ -n "$(_dot_git status --porcelain 2>/dev/null)" ] && _clean="dirty"
+		_dot_state="$(_myflec_tilde "$_DOTFILES_DIR") ($(_myflec_plural "$_targets" "push target"), $_clean)"
 	fi
 
 	# keysbackup: the archive state via the module own config loader
 	local _kb="unconfigured"
 	if declare -F _keysbackup_load_config >/dev/null; then
 		_keysbackup_load_config
+		# shellcheck disable=SC2154 # _keysbackup_* set by _keysbackup_load_config
 		if [ -n "${_keysbackup_recipient:-}" ]; then
 			local _archives _last
-			_keysbackup_dest="" _keysbackup_recipient=""
-			_keysbackup_load_config
 			# shellcheck disable=SC2012
 			_archives=$(ls "$_keysbackup_dest"/*.age 2>/dev/null | wc -l)
 			# shellcheck disable=SC2012
@@ -236,16 +250,17 @@ _myflec_status() {
 		esac
 	done < <(_myflec_modules "$_dir")
 
-	# version: best-effort from the online cache (the deployed state does
-	# not carry a version)
-	local _version=""
-	local _cache="${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo"
-	[ -d "$_cache" ] && _version=$(git -C "$_cache" describe --tags --abbrev=0 2>/dev/null)
-	if [ -n "$_version" ]; then
-		echo "MyFlec $_version ($_dir)"
-	else
-		echo "MyFlec ($_dir)"
+	# version: the installed commit described by the online cache, else by
+	# the local clone (the cache HEAD may be newer than what is installed)
+	local _version="" _src
+	if [ -n "$_base" ]; then
+		for _src in "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo" "${MYFLEC_REPO:-}"; do
+			if [ -n "$_src" ] && [ -d "$_src" ]; then
+				_version=$(git -C "$_src" describe --tags "$_base" 2>/dev/null) && break
+			fi
+		done
 	fi
+	echo "MyFlec ${_version:+$_version }($(_myflec_tilde "$_dir"))"
 	echo ""
 	printf "%-16s%s\n" "update" "$_update"
 	printf "%-16s%s ($(_myflec_plural "$_core" core), $(_myflec_plural "$_tools" tool))\n" "modules" "$((_core + _tools))"
@@ -266,25 +281,54 @@ _myflec_status() {
 		done < <(_myflec_modules "$_dir")
 	fi
 }
-# Unset previously tracked myflec aliases (preserves user aliases)
+# Alias bookkeeping for reload. $1: the alias table ("alias name='value'"
+# lines, as 'alias -p' prints them) taken before the modules ran. The
+# aliases new or changed since then are MyFlec's (_MYFLEC_ALIASES); the
+# definitions they replaced are kept in _MYFLEC_ALIASES_SHADOWED.
+_myflec_track_aliases() {
+	local _line _name
+	local -a _before _changed
+	local -A _was=()
+	mapfile -t _before <<<"$1"
+	for _line in "${_before[@]}"; do
+		[ -n "$_line" ] || continue
+		_name="${_line#alias }"
+		_was["${_name%%=*}"]="$_line"
+	done
+	mapfile -t _changed < <(alias -p | command grep -vxF -f <(printf '%s\n' "${_before[@]}"))
+	_MYFLEC_ALIASES=() _MYFLEC_ALIASES_SHADOWED=()
+	for _line in "${_changed[@]}"; do
+		_name="${_line#alias }"
+		_name="${_name%%=*}"
+		_MYFLEC_ALIASES+=("$_name")
+		if [ -n "${_was[$_name]:-}" ]; then
+			_MYFLEC_ALIASES_SHADOWED+=("${_was[$_name]}")
+		fi
+	done
+}
+
+# Unset MyFlec's aliases, then put back those they had replaced (e.g. ll
+# from the stock ~/.bashrc): aliases defined outside MyFlec survive.
 _myflec_unset_aliases() {
 	local _a
 	for _a in "${_MYFLEC_ALIASES[@]}"; do
 		unalias "$_a" 2>/dev/null
 	done
+	for _a in "${_MYFLEC_ALIASES_SHADOWED[@]}"; do
+		eval "$_a"
+	done
 }
 
 _myflec_reload() {
-	local _dir="$1" _f _files
+	local _dir="$1" _f _files _before
 
 	_myflec_unset_aliases
+	_before="$(alias -p)"
 	mapfile -t _files < <(_myflec_modules "$_dir")
 	for _f in "${_files[@]}"; do
 		source "$_f"
 	done
-
-	# Update tracking with current myflec aliases
-	mapfile -t _MYFLEC_ALIASES < <(alias -p | sed -n "s/^alias \([^=]*\)=.*/\1/p")
+	_myflec_track_aliases "$_before"
 
 	echo "MyFlec reloaded (modules only, hooks preserved)."
 }
@@ -381,7 +425,7 @@ _myflec_confirm() {
 		read -r _answer
 	fi
 	case "$_answer" in
-	y | yes) return 0 ;;
+	[yY] | [yY][eE][sS]) return 0 ;;
 	*) return 1 ;;
 	esac
 }
@@ -406,21 +450,32 @@ _myflec_deploy() {
 	local _stamp _backup_dir
 	_stamp="$(date +%F-%H%M%S)"
 	_backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$_stamp"
-	local _stats _count _src="$_repo" _git=0
+	local _stats _count _rc _src="$_repo" _git=0
 
 	# Deploy the committed state only: stray files of a working tree
 	# (test artefacts, local tool state) must never reach $HOME.
 	if git -C "$_repo" rev-parse --git-dir >/dev/null 2>&1; then
 		_git=1
 		_src="$(mktemp -d)" || return 1
-		git -C "$_repo" archive HEAD | tar -x -C "$_src" || return 1
+		if ! git -C "$_repo" archive HEAD | tar -x -C "$_src"; then
+			rm -rf "$_src"
+			return 1
+		fi
 		echo "Source: $(git -C "$_repo" log --format='%h (%cs) %s' -1)"
 	fi
 	local -a _flags=(-a --exclude-from "$_src/myflec.exclude.lst")
 
 	echo "Dry run (real target: \$HOME):"
 	_stats="$(rsync -avn --stats "${_flags[@]}" "$_src/" "$HOME/")"
+	_rc=$?
 	echo "$_stats"
+	# A failed dry run (rsync missing, unreadable target) is not "nothing
+	# to deploy": stop before recording a version that was never installed.
+	if [ "$_rc" -ne 0 ]; then
+		echo "myflec deploy: dry run failed (rsync exit $_rc), nothing changed." >&2
+		[ "$_git" -eq 1 ] && rm -rf "$_src"
+		return 1
+	fi
 	_count="$(sed -n 's/^Number of regular files transferred: \([0-9,]*\)$/\1/p' <<<"$_stats" | tr -d ',')"
 	_count="${_count:-0}"
 
@@ -438,7 +493,7 @@ _myflec_deploy() {
 	fi
 
 	rsync "${_flags[@]}" --backup --backup-dir="$_backup_dir" "$_src/" "$HOME/"
-	local _rc=$?
+	_rc=$?
 	[ "$_git" -eq 1 ] && rm -rf "$_src"
 	if [ "$_rc" -ne 0 ]; then
 		echo "myflec deploy: rsync failed (exit $_rc)" >&2
@@ -570,7 +625,7 @@ _myflec_update() {
 	_new="$(mktemp -d)" || return 1
 	git -C "$_repo" archive HEAD .bashrc.d | tar -x -C "$_new" || return 1
 
-	local -a _add=() _upd=() _keep=() _local=() _del=() _drop=()
+	local -a _add=() _upd=() _keep=() _mine=() _del=() _drop=()
 	local _f _name _blob
 	for _f in "$_new"/.bashrc.d/*; do
 		_name="${_f##*/}"
@@ -583,7 +638,7 @@ _myflec_update() {
 			if _myflec_shipped ".bashrc.d/$_name" "$_blob"; then
 				_upd+=("$_name")
 			elif [ -n "$_base" ] && git -C "$_repo" diff --quiet "$_base" HEAD -- ".bashrc.d/$_name"; then
-				_local+=("$_name")
+				_mine+=("$_name")
 			else
 				_keep+=("$_name")
 			fi
@@ -605,7 +660,7 @@ _myflec_update() {
 	local _total=$((${#_add[@]} + ${#_upd[@]} + ${#_keep[@]} + ${#_del[@]}))
 	if [ "$_total" -eq 0 ]; then
 		echo "myflec update: ~/.bashrc.d is up to date ($(git -C "$_repo" log --format=%h -1))."
-		_myflec_update_list "Kept, your changes (unchanged upstream)" "${_local[@]}"
+		_myflec_update_list "Kept, your changes (unchanged upstream)" "${_mine[@]}"
 		_myflec_update_list "Kept, your changes (removed upstream)" "${_drop[@]}"
 		rm -rf "$_new"
 		_myflec_record
@@ -624,7 +679,7 @@ _myflec_update() {
 	_myflec_update_list "Updated" "${_upd[@]}"
 	_myflec_update_list "Removed" "${_del[@]}"
 	_myflec_update_list "Kept, your changes (new version saved as <file>.myflec-new)" "${_keep[@]}"
-	_myflec_update_list "Kept, your changes (unchanged upstream)" "${_local[@]}"
+	_myflec_update_list "Kept, your changes (unchanged upstream)" "${_mine[@]}"
 	_myflec_update_list "Kept, your changes (removed upstream)" "${_drop[@]}"
 
 	local _backup_dir
@@ -747,8 +802,11 @@ _myflec_remote() {
 _myflec_update_check() {
 	local _base="$1" _out="$2" _repo="" _n=0
 	mkdir -p "${_out%/*}" || return 1
-	# Give up on a stalled mirror instead of hanging in the background
+	# Give up on a stalled mirror instead of hanging in the background, and
+	# never prompt (an ssh MYFLEC_URL would ask for a passphrase or a host
+	# key on the terminal)
 	export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=15
+	export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh} -o BatchMode=yes"
 	if _myflec_fetch; then
 		git -C "$_repo" cat-file -e "$_base^{commit}" 2>/dev/null &&
 			_n="$(git -C "$_repo" rev-list --count --no-merges "$_base..HEAD" -- .bashrc.d)"
@@ -774,7 +832,7 @@ _myflec_update_notice() {
 		echo "myflec: update available ($_n change(s) since ${_base:0:7}), run 'myflec update'" >&2
 	fi
 	if [ -z "$(find "$_dir/update-check" -mmin -1440 2>/dev/null)" ]; then
-		(_myflec_update_check "$_base" "$_dir/update-check" >/dev/null 2>&1 &)
+		(_myflec_update_check "$_base" "$_dir/update-check" </dev/null >/dev/null 2>&1 &)
 	fi
 	return 0
 }

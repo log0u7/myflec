@@ -2,7 +2,9 @@
 
 Example setup: a repository lives in a catch-all directory `~/projets/perso/`
 (also reachable via the `~/projets/github/perso/` and `~/projets/gitlab/perso/`
-symlink views), and it mirrors to three platforms:
+symlink views), and it mirrors to three platforms. The shipped `.gitconfig`
+template covers part of it (`work`, `github`, `gitlab`, `company` and the
+two `hasconfig` includes); `.gitconfig.d/perso` is yours to create.
 
 ```
 [remote "origin"]
@@ -67,9 +69,10 @@ path-independent and fixes exactly this.
 ### hasconfig mechanics
 
 - `hasconfig:remote.*.url:<pattern>` matches the `remote.<name>.url` values
-  only; `pushurl` entries are **not** scanned. The gitlab identity therefore
-  matches because the repository also declares a separate `gitlab` remote (a
-  pushurl-only mirror would not match).
+  only; `pushurl` entries are **not** scanned. In the example above the
+  GitLab pushurl never matches, which is fine since the github include wins
+  anyway; a GitLab-only repository matches through its `remote.<name>.url`
+  (or a separate `gitlab` remote).
 - On first occurrence, git scans the remaining config files for remote URLs.
   Files pulled in by such an include must not declare remote URLs
   (`.gitconfig.d/*` only declare `[user]`/signing blocks).

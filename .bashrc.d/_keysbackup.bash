@@ -25,12 +25,23 @@
 # and defaults. Sets _keysbackup_recipient, _keysbackup_dest and
 # _keysbackup_identity.
 _keysbackup_load_config() {
-	_keysbackup_recipient="" _keysbackup_dest="" _keysbackup_identity=""
+	# The environment wins: read it before the file, whose assignments then
+	# land in locals and never leak into (or overwrite) the shell variables.
+	local _env_recipient="${KEYSBACKUP_RECIPIENT:-}" _env_dest="${KEYSBACKUP_DEST:-}"
+	local _env_identity="${KEYSBACKUP_IDENTITY:-}"
+	local KEYSBACKUP_RECIPIENT="" KEYSBACKUP_DEST="" KEYSBACKUP_IDENTITY=""
 	local _conf="${XDG_CONFIG_HOME:-$HOME/.config}/myflec/keys-backup.conf"
-	[ -r "$_conf" ] && . "$_conf"
-	_keysbackup_recipient="${KEYSBACKUP_RECIPIENT:-$_keysbackup_recipient}"
-	_keysbackup_dest="${KEYSBACKUP_DEST:-${_keysbackup_dest:-$HOME/.local/share/myflec/keys-backup}}"
-	_keysbackup_identity="${KEYSBACKUP_IDENTITY:-${_keysbackup_identity:-$HOME/.config/age/ssh-keys-backup.key}}"
+	if [ -r "$_conf" ]; then
+		. "$_conf"
+	fi
+	_keysbackup_recipient="${_env_recipient:-$KEYSBACKUP_RECIPIENT}"
+	_keysbackup_dest="${_env_dest:-${KEYSBACKUP_DEST:-$HOME/.local/share/myflec/keys-backup}}"
+	_keysbackup_identity="${_env_identity:-${KEYSBACKUP_IDENTITY:-$HOME/.config/age/ssh-keys-backup.key}}"
+	# A relative archive directory is relative to $HOME, not to the cwd
+	case "$_keysbackup_dest" in
+	/*) ;;
+	*) _keysbackup_dest="$HOME/$_keysbackup_dest" ;;
+	esac
 	_keysbackup_dest="${_keysbackup_dest%/}"
 }
 
@@ -99,10 +110,19 @@ _keysbackup_run() {
 	dotfiles-backup "$_msg"
 }
 
+# True when an archive listing ($1, one member per line) only holds .ssh
+# and what is under it: no absolute path, no '..' component, nothing else
+# of $HOME. The recipient key is public, so a hostile archive is a real
+# scenario: keys-backup only ever archives .ssh.
+_keysbackup_safe_listing() {
+	printf '%s\n' "$1" | grep -Eq '^/|(^|/)\.\.(/|$)' && return 1
+	printf '%s\n' "$1" | grep -Evq '^\.ssh(/|$)' && return 1
+	return 0
+}
+
 # myflec keys-restore <archive> [--force]: decrypt and extract into $HOME.
 # Existing files are never overwritten unless --force is given. Refuses
-# archives whose listing contains absolute paths or '..' traversal: the
-# recipient key is public, so a hostile archive is a real scenario.
+# archives with members outside .ssh (see _keysbackup_safe_listing).
 _keysbackup_extract() {
 	# Restore runs on a fresh machine too: no dotfiles repo or recipient
 	# needed, only age, tar and the identity file.
@@ -139,7 +159,15 @@ _keysbackup_extract() {
 		return 1
 	fi
 	_keysbackup_load_config
-	[ "${_archive#*/}" != "$_archive" ] || _archive="$HOME/$_archive"
+	# The archive as given (absolute, or from the current directory), else
+	# relative to $HOME, else a bare name in the archive directory
+	if [ ! -f "$_archive" ]; then
+		if [ -f "$HOME/$_archive" ]; then
+			_archive="$HOME/$_archive"
+		elif [ -f "$_keysbackup_dest/$_archive" ]; then
+			_archive="$_keysbackup_dest/$_archive"
+		fi
+	fi
 	[ -r "$_archive" ] || {
 		echo "Error: cannot read archive '$_archive'" >&2
 		return 1
@@ -149,8 +177,8 @@ _keysbackup_extract() {
 		echo "Error: cannot decrypt or list the archive (wrong identity?)" >&2
 		return 1
 	}
-	if printf '%s\n' "$_list" | grep -Eq '^/|(^|/)\.\.(/|$)'; then
-		echo "Error: archive contains absolute paths or '..' traversal, refusing." >&2
+	if ! _keysbackup_safe_listing "$_list"; then
+		echo "Error: archive holds paths outside ~/.ssh (absolute, '..' or other files), refusing." >&2
 		return 1
 	fi
 	local _count
@@ -159,10 +187,14 @@ _keysbackup_extract() {
 		echo "myflec keys-restore: aborted."
 		return 1
 	fi
-	if [ -n "$_force" ]; then
-		age -d -i "$_keysbackup_identity" "$_archive" | tar -C "$HOME" -xzf -
-	else
-		age -d -i "$_keysbackup_identity" "$_archive" | tar -C "$HOME" --skip-old-files -xzf -
+	local -a _keep=(--skip-old-files)
+	[ -n "$_force" ] && _keep=()
+	if ! (
+		set -o pipefail
+		age -d -i "$_keysbackup_identity" "$_archive" | tar -C "$HOME" "${_keep[@]}" -xzf -
+	); then
+		echo "Error: extraction failed or incomplete, check ~/.ssh." >&2
+		return 1
 	fi
 	echo "Keys restored into \$HOME. Check 'ls -l ~/.ssh' and key permissions."
 }

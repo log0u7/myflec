@@ -48,7 +48,7 @@ shopt -s interactive_comments    # Allow comments in interactive mode
 #shopt -s nocasematch             # Enable case-insensitive pattern matching
 #shopt -s noexpand_translation    # Disable expansion of translated strings
 #shopt -s nullglob                # Return an empty string for unmatched globs
-shopt -s patsub_replacement      # Enable pattern substitution in expansions
+shopt -s patsub_replacement 2>/dev/null # & in ${var/p/r} replacement (bash >= 5.2, on by default there)
 shopt -s progcomp                # Enable programmable completion
 #shopt -s progcomp_alias          # Enable completion for aliases
 shopt -s promptvars              # Expand variables in PS1

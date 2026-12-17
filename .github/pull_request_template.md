@@ -1,22 +1,22 @@
 ## Summary
 
-Describe the change and why it is needed.
+What changes, and why.
 
-## Tests (mandatory)
+## Tests
 
-State the red-green flow: which test did you write first that failed, and what made it pass? Link the test file.
+How you checked it: the validation commands below, plus a bats test in
+`tests/` when a silent regression would cost more than ten minutes to
+diagnose (environment wiring, the backup and restore contracts).
 
-## Linked Issue
+## Linked issue
 
-Use `Fixes #...` or `Refs #...` when available.  
-If no issue exists, include a short rationale/scope summary.
+`Fixes #...` or `Refs #...`, or a short rationale when there is no issue.
 
-## Quality Checklist
+## Checklist
 
-- [ ] I wrote the failing test first (red), then made it pass (green)
-- [ ] I ran the lint check (zero offenses)
-- [ ] I ran the test suite (all green)
-- [ ] I ran the build
-- [ ] I updated `CHANGELOG.md` under `[Unreleased]`
-- [ ] This change is focused and avoids unrelated behavior changes
-- [ ] I updated docs when user-facing workflow, tool, or config behavior changed
+- [ ] `bash -n` and `shellcheck -x` pass (modules, `install.sh`, `.bash_aliases`)
+- [ ] `bats --tap tests/` passes
+- [ ] Startup stays silent: `HOME=$PWD bash -c '. .bashrc.d/loader'`
+- [ ] `CHANGELOG.md` updated under `[Unreleased]`
+- [ ] Docs updated when a command, module or setting changed
+- [ ] One logical change per commit (Conventional Commits)

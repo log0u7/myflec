@@ -33,9 +33,9 @@ if ! _myflec_has mise; then
     alias rusttool='rustup show'                   # Show active toolchain
     alias rustdef='rustup default stable'          # Set Rust stable as default
     alias rustnightly='rustup default nightly'     # Set Rust nightly as default
-    alias rustfmt='rustup component add rustfmt'   # Install Rust formatter
-    alias clippy='rustup component add clippy'     # Install Clippy linter
+    alias rustfmtadd='rustup component add rustfmt' # Install Rust formatter
+    alias clippyadd='rustup component add clippy'   # Install Clippy linter
 fi
 
-# Rustup env
-setup_tool_path "CARGO_HOME" "$HOME/.cargo" "/bin"
+# Rustup env (a CARGO_HOME set before MyFlec wins)
+setup_tool_path "CARGO_HOME" "${CARGO_HOME:-$HOME/.cargo}" "/bin"

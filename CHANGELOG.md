@@ -5,6 +5,87 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `MYFLEC_LANG`: the locale `_config.bash` sets (default `fr_FR.UTF-8`,
+  only when installed, as before); an empty value keeps the system locale
+- The installer warns when `~/.bashrc` already sources every file of
+  `~/.bashrc.d` (stock Fedora and RHEL loop), and README Troubleshooting
+  explains the fix; README gains a Requirements section
+- `.ssh/config.d/work`: the `app.internal.lab` (ProxyJump), `socks5` and
+  `tunnel-app` examples SSH.md documents
+- CI: gitleaks scans the whole history; the bats suite also runs on GitLab
+  CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
+  linted; the actionlint download is checked against its SHA256
+- bats suite: 39 tests (deploy, backup and restore contracts, reload,
+  keys-backup, status, locale, fnox, atuin, language modules), sharing a
+  sandbox setup (`tests/helpers.bash`)
+
+### Changed
+
+- **Breaking**: aliases that shadowed real commands are renamed: `nl` ->
+  `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
+  (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`
+  (`rustup component add`)
+- `myflec status` shows the installed version (`git describe` of the
+  installed commit), the number of push targets and `~` paths; `status`
+  and `reload` reject unknown options; prompts accept `Y` and `YES`
+- The recovery README of the backup repo is embedded in `_dotfiles.bash`:
+  deploy no longer writes `~/dotfiles-README.md` (delete it if present)
+- `dot` is usable right after `myflec init` or `myflec restore`
+- fnox: completion through `fnox completion`, `fnd` runs `fnox remove`;
+  `mig` runs `mise use -g` (`mise global` is deprecated)
+- The python helpers (`venv`, `pyv`, `pyrun`...) call `python3`
+- No emoji in the sources (MYFLEC_DEBUG check mark, starship battery
+  glyph); starship comments in English
+- SECURITY scope and supported versions, issue and PR templates,
+  CONTRIBUTING release steps and checks, AGENTS invariants, SSH.md and
+  GIT-IDENTITY.md accuracy, README recovery recipes
+
+### Fixed
+
+- `myflec deploy` copied `tests/` into `~/tests/` (since 0.9.0): delete
+  that directory if a deploy created it
+- `myflec deploy` without rsync, or with any failed dry run, said "nothing
+  to deploy", exited 0 and recorded the version as installed
+- `myflec reload` dropped every alias defined before MyFlec (stock
+  `~/.bashrc`, `~/.bash_aliases`, yours)
+- `myflec restore`: the next `myflec backup` could not push (no upstream),
+  conflicting files were backed up to `/tmp`, and a failed copy did not
+  stop the overwrite. With git < 2.37 (Ubuntu 22.04), the first backup
+  after `myflec init` did not push either
+- `myflec remote add` after a restore dropped the primary push target;
+  `myflec remote rm` removed every URL matching the given one as a regex
+- `myflec status`: the dotfiles line always said `clean`, and the version
+  could be newer than the installed one
+- fnox: secrets were never loaded (the hook called a nonexistent
+  `fnox load` before every prompt)
+- ssh: with keychain 2.x (Debian, Ubuntu) the agent fallback never started
+  and every shell printed `unknown option --no-gui`; `sshkg` failed
+  without `~/.ssh`
+- atuin: ble.sh was not detected, so bash-preexec was stacked on it and
+  the up-arrow binding disabled
+- keys-backup: the config file overrode the environment (and rewrote the
+  exported variables); a relative `KEYSBACKUP_DEST` followed the current
+  directory. keys-restore extracted files outside `~/.ssh`, reported a
+  failed extraction as a success, and looked up a bare archive name in
+  `$HOME`
+- bash < 5.2 printed `patsub_replacement: invalid shell option name` at
+  every start
+- go: `GOROOT=/usr/local/go` was forced without Go there (breaking a
+  distribution Go); a preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
+- fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
+  without bat
+- `dip` printed nothing for containers on user-defined networks,
+  `extract` refused `.tar.xz` and zstd archives, `searchhosts` printed grep
+  warnings and missed `~/.ssh/config`, and `dotfiles-init` and the GPG
+  helpers leaked variables into the shell
+- The background update check could prompt on the terminal (ssh
+  `MYFLEC_URL`)
+- CHANGELOG: 0.4.1 entries duplicated into 0.5.0, missing 0.8.0 link
+
 ## [0.9.1] - 2026-12-17
 
 ### Changed
@@ -180,23 +261,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - glow.bash: pin Docker image to `:v3` (was `:v2`)
 - jq.bash: pin Docker image to `:1.7.1` (was `:1`)
 - docker.bash: pin ctop image to `:0.7.7` (was `:latest`)
-
-### Fixed
-
-- python.bash: unset `PYTHONHOME` at shell startup. A foreign `PYTHONHOME`
-  (mise/pyenv stdlib tree without its own lib-dynload) breaks embedded
-  interpreters such as vim (+python3): `_contextvars` not found ->
-  asyncio-based plugins (vdebug) crash at startup. Documented in README
-  under Mise > Pitfall.
-
-### Documentation
-
 - Deployment safety rules in AGENTS.md and README after the 2026-09-16
   rsync incident: placeholder identity templates (`.ssh/`, `.gitconfig`,
   `.gitconfig.d`) are excluded from deploys and never overwrite live
   credentials.
 - README, CONTRIBUTING, _myflec.bash help: clarify that `myflec reload --full`
   is required after updating loader or _myflec.bash itself
+
+### Fixed
+
+- python.bash: unset `PYTHONHOME` at shell startup. A foreign `PYTHONHOME`
+  (mise/pyenv stdlib tree without its own lib-dynload) breaks embedded
+  interpreters such as vim (+python3): `_contextvars` not found ->
+  asyncio-based plugins (vdebug) crash at startup. Documented in the
+  README (now under Troubleshooting).
 
 ## [0.5.0] - 2026-08-20
 
@@ -206,10 +284,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `myflec reload` hot reload, `myflec reload --full` full loader re-source,
   `myflec help`) for module status check and reload without a new shell
 
+### Changed
+
 - Rename loader from `myflec` to `loader` for clarity; update all references
   (profile snippet, CI workflows, demo tape, README, AGENTS, CONTRIBUTING)
 
+## [0.4.1] - 2026-07-07
+
 ### Changed
+
+- Starship prompt: pastel-powerline preset instead of gruvbox-rainbow
+  (`~/.config/starship.toml`)
+- go.bash, rust.bash, nodejs.bash, python.bash, vim.bash: wrap aliases in
+  `command -v` guards for graceful degradation
+- direnv.bash: fix PROMPT_COMMAND hook order documentation (actual order
+  is fnox -> direnv, not the reverse)
+- AGENTS.md: sync hook order documentation with actual behavior
+- nodejs.bash: remove YAGNI functions (node-init, node-audit,
+  node-gitignore, node-scripts, npm-search, npm-info, npm-globals,
+  npm-update-globals, node-tree, node-outdated) to align with single
+  responsibility principle
+- README: remove external MyVim link
+- .gitlab-ci.yml: add demo.yml to yamllint checks to match GitHub
+  Actions workflow
+- lsd.bash: add missing module header and description
+- rust.bash: use `$HOME` instead of `~` for consistency
+- nodejs.bash: convert `function` keyword to POSIX style
+- .gitignore: add explicit ignores for `.cache/` and `.npm/` runtime
+  artifacts with explanatory comments
+- myflec.exclude.lst: add .cache to rsync exclusion
+- mise.toml.example: update version strings to 2026 stable releases
+
+### Fixed
 
 - docker.bash: guard all 35+ aliases behind `command -v docker` to avoid
   errors on systems without Docker
@@ -222,75 +328,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `command not found` when no virtual env is active
 - .bash_aliases: guard hexedit and dig aliases behind `command -v`
 
-### Fixed
-
-- powerline.bash: remove entirely commented-out dead module
-- `.bashrc.d/hosts/`: remove empty directory left after `_host.bash`
-  cleanup in v0.4.0
-- nodejs.bash: remove commented-out `show-node-info` dead code
-
 ### Removed
 
 - powerline.bash: remove entirely commented-out dead module
 - `.bashrc.d/hosts/`: remove empty directory left after `_host.bash`
   cleanup in v0.4.0
 - nodejs.bash: remove commented-out `show-node-info` dead code
-
-### CI
-
-- .gitlab-ci.yml: add demo.yml to yamllint checks to match GitHub
-  Actions workflow
-
-### Style
-
-- lsd.bash: add missing module header and description
-- rust.bash: use `$HOME` instead of `~` for consistency
-- nodejs.bash: convert `function` keyword to POSIX style
-- .gitignore: add explicit ignores for `.cache/` and `.npm/` runtime
-  artifacts with explanatory comments
-- myflec.exclude.lst: add .cache to rsync exclusion
-- mise.toml.example: update version strings to 2026 stable releases
-
-## [0.4.1] - 2026-07-07
-
-### Added
-
-- Starship prompt: pastel-powerline preset instead of gruvbox-rainbow
-  (`~/.config/starship.toml`)
-
-### Changed
-
-- go.bash, rust.bash, nodejs.bash, python.bash, vim.bash: wrap aliases in
-  `command -v` guards for graceful degradation
-- direnv.bash: fix PROMPT_COMMAND hook order documentation (actual order
-  is fnox -> direnv, not the reverse)
-- AGENTS.md: sync hook order documentation with actual behavior
-- nodejs.bash: remove YAGNI functions (node-init, node-audit,
-  node-gitignore, node-scripts, npm-search, npm-info, npm-globals,
-  npm-update-globals, node-tree, node-outdated) to align with single
-  responsibility principle
-
-### Fixed
-
-- powerline.bash: remove entirely commented-out dead module
-- `.bashrc.d/hosts/`: remove empty directory left after `_host.bash`
-  cleanup in v0.4.0
-- nodejs.bash: remove commented-out `show-node-info` dead code
-
-### CI
-
-- .gitlab-ci.yml: add demo.yml to yamllint checks to match GitHub
-  Actions workflow
-
-### Style
-
-- lsd.bash: add missing module header and description
-- rust.bash: use `$HOME` instead of `~` for consistency
-- nodejs.bash: convert `function` keyword to POSIX style
-- .gitignore: add explicit ignores for `.cache/` and `.npm/` runtime
-  artifacts with explanatory comments
-- myflec.exclude.lst: add .cache to rsync exclusion
-- mise.toml.example: update version strings to 2026 stable releases
 
 ## [0.4.0] - 2026-07-03
 
@@ -419,6 +462,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [Unreleased]: https://github.com/log0u7/myflec/compare/v0.9.1...HEAD
 [0.9.1]: https://github.com/log0u7/myflec/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/log0u7/myflec/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/log0u7/myflec/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/log0u7/myflec/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/log0u7/myflec/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/log0u7/myflec/compare/v0.4.1...v0.5.0

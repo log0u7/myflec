@@ -4,12 +4,22 @@
 # Disable with: export TMOUT=0  or  unset TMOUT
 #export TMOUT=300
 
-# Locale: prefer fr_FR.UTF-8 but only if the locale is available on the system.
-# Do not force LC_ALL: overriding it breaks tools that rely on the user's own
-# locale settings (e.g. date formatting, man pages).
-if locale -a 2>/dev/null | grep -qiE 'fr_FR\.utf-?8'; then
-    export LANG="fr_FR.UTF-8"
+# Locale: LANG is set to MYFLEC_LANG (default fr_FR.UTF-8), only if the
+# system provides that locale. MYFLEC_LANG= (empty) keeps the system locale.
+# Set it before the loader runs (~/.bashrc above the MyFlec lines, or
+# ~/.profile). LC_ALL is never forced: it would override the user's own
+# LC_* settings (e.g. date formatting, man pages).
+_myflec_lang="${MYFLEC_LANG-fr_FR.UTF-8}"
+if [ -n "$_myflec_lang" ]; then
+    # locale -a spells codesets its own way (fr_FR.utf8): compare lowercase,
+    # without dashes
+    _myflec_want="${_myflec_lang,,}"
+    if locale -a 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -d '-' |
+        grep -qxF -- "${_myflec_want//-/}"; then
+        export LANG="$_myflec_lang"
+    fi
 fi
+unset _myflec_lang _myflec_want
 
 # History management and timestamping
 export HISTTIMEFORMAT="[%d/%m/%Y %H:%M:%S] "    # Timestamp

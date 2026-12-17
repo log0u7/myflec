@@ -5,10 +5,10 @@ setup_tool_path() {
     local var_name="$1"
     local var_value="$2"
     local bin_subpath="${3:-""}"  # Optional, e.g., "/bin"
-    
+
     # Export the variable
     export "$var_name"="$var_value"
-    
+
     # Add to PATH without duplicates
     local full_path="$var_value$bin_subpath"
     case ":$PATH:" in
@@ -34,30 +34,39 @@ fMkcd() {
     mkdir -p "$1" && cd "$1" || return
 }
 
-# Quick file extraction
+# Quick file extraction (compound .tar.* suffixes before the single ones)
 fExtract() {
     if [ -f "$1" ]; then
         case "$1" in
             *.tar.bz2) tar xjf "$1" ;;
             *.tar.gz) tar xzf "$1" ;;
+            *.tar.xz | *.txz) tar xJf "$1" ;;
+            *.tar.zst | *.tzst) tar --zstd -xf "$1" ;;
             *.bz2) bunzip2 "$1" ;;
             *.rar) unrar x "$1" ;;
             *.gz) gunzip "$1" ;;
+            *.xz) unxz "$1" ;;
+            *.zst) unzstd "$1" ;;
             *.tar) tar xf "$1" ;;
             *.tbz2) tar xjf "$1" ;;
             *.tgz) tar xzf "$1" ;;
             *.zip) unzip "$1" ;;
             *.Z) uncompress "$1" ;;
             *.7z) 7z x "$1" ;;
-            *) echo "Unsupported format: $1" ;;
+            *)
+                echo "Unsupported format: $1" >&2
+                return 1
+                ;;
         esac
     else
-        echo "$1 is not a valid file"
+        echo "$1 is not a valid file" >&2
+        return 1
     fi
 }
 
 # GPG Symetric Cipher
 fSimpleGpgFileCipher(){
+  local vFile
   for vFile in "$@"; do
     [[ -s "$vFile" ]] && gpg -c "$vFile"
   done
@@ -65,6 +74,7 @@ fSimpleGpgFileCipher(){
 
 # GPG Uncipher
 fSimpleGpgFileUncipher(){
+  local vFile
   for vFile in "$@"; do
     [[ -s "$vFile" ]] && gpg "$vFile"
   done
@@ -76,14 +86,15 @@ fCalc()
     if [[ -z "$*" ]]; then bc -q; else bc <<< "$*"; fi
 }
 
-# list of hosts
+# Host names and aliases of the SSH config (~/.ssh/config and config.d)
+# matching a pattern: every name of a "Host a b c" line, and HostName values
 fSearchHosts()
 {
     if [[ -z "$*" ]]; then return 1; fi
     local f
-    for f in ~/.ssh/config.d/*; do
+    for f in ~/.ssh/config ~/.ssh/config.d/*; do
         [ -f "$f" ] || continue
-        grep -wi 'host\|hostname' "$f"
-    done | grep -v '^\s*\#' | awk '{print $2}' | grep "$*" || true
+        grep -iE '^[[:space:]]*host(name)?[[:space:]]' "$f"
+    done | awk '{ for (i = 2; i <= NF; i++) print $i }' | grep -i -- "$*" | sort -u
 }
 

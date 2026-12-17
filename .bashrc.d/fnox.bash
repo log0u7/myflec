@@ -3,26 +3,22 @@
 # https://fnox.jdx.dev/
 
 if _myflec_has fnox; then
-    # Auto-load secrets on directory change via PROMPT_COMMAND hook.
-    # This calls `fnox load` before each prompt to load secrets for the
-    # current directory if a fnox.toml (or parent) is found.
-    # No-op silently when no fnox.toml is present.
-    _fnox_load() { fnox load 2>/dev/null; }
-    case ";${PROMPT_COMMAND:-};" in
-    *";_fnox_load;"*) ;;
-    *) PROMPT_COMMAND="_fnox_load${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
-    esac
+    # Shell integration: before each prompt, fnox's hook loads the secrets
+    # of the fnox.toml found in the current directory (or a parent) and
+    # unloads them when you leave the project. It prepends itself to
+    # PROMPT_COMMAND once, so the hook order stays fnox -> direnv.
+    eval "$(fnox activate bash 2>/dev/null)"
 
     # Short aliases
     alias fn='fnox'
     alias fns='fnox set'
     alias fng='fnox get'
     alias fnl='fnox list'
-    alias fnd='fnox delete'
+    alias fnd='fnox remove'
     alias fne='fnox exec --'
     alias fnx='fnox exec --'
     alias fnedit='fnox edit'
 
     # Completion
-    eval "$(fnox complete bash 2>/dev/null)"
+    eval "$(fnox completion bash 2>/dev/null)"
 fi

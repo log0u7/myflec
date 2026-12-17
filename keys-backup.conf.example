@@ -8,8 +8,8 @@
 # already shared with a project.
 KEYSBACKUP_RECIPIENT="age1replace-with-your-public-key0000000000000000000000000000"
 
-# Directory of the archive, relative or absolute inside $HOME. It must be
-# whitelisted in your dotfiles backup (~/.gitignore) to be committed:
+# Directory of the archive inside $HOME (absolute, or relative to $HOME).
+# It must be whitelisted in your dotfiles backup (~/.gitignore) to be committed:
 #   !.local/
 #   !.local/share/
 #   !.local/share/myflec/

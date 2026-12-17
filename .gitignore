@@ -9,12 +9,15 @@
 !GIT-IDENTITY.md
 !SSH.md
 !install.sh
+!profile
 !assets/
 !assets/*
 !tests/
 !tests/*
 !myflec.exclude.lst
 !keys-backup.conf.example
+!mise.toml.example
+!fnox.toml.example
 !.bash_*
 !.bashrc.d
 !.bashrc.d/*
@@ -31,9 +34,6 @@
 !.ssh/
 !.ssh/config*
 !.ssh/config.d/*
-!.github/
-!.github/workflows/
-!.github/workflows/*.yml
 !.gitlab-ci.yml
 !.config/
 !.config/starship.toml

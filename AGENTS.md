@@ -56,6 +56,10 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
 - The loader (`.bashrc.d/loader`) and its core-then-tools alphabetical ordering.
 - `myflec reload` re-sources modules only; `myflec reload --full` re-sources
   the loader (PROMPT_COMMAND hooks may accumulate, a new shell is cleaner).
+- Reload unsets only the aliases the modules define, measured against a
+  snapshot taken before they load (`_myflec_track_aliases`), and puts back
+  the definitions they replaced: aliases from `~/.bashrc`, `~/.bash_aliases`
+  or typed in the shell must survive (`tests/reload.bats`).
 - The `.bash_aliases` mechanism (do not fold it into `.bashrc.d/`).
 - Existing per-directory git identity selection (`includeIf`).
 - The host-alias SSH pattern: forge blocks in `.ssh/config` use `User git`
@@ -65,12 +69,15 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
 - The `dot` alias (`_dotfiles.bash`) must be conditional (`[ -d ~/.dotfiles ]`).
 - Native `cat` must not be overridden by bat (use `catp` instead).
 - `GIT_PAGER=delta` (`delta.bash`) must be set only when delta is installed.
-- Hook order (PROMPT_COMMAND): fnox -> direnv. Atuin uses the preexec
+- Hook order (PROMPT_COMMAND): fnox -> direnv (`fnox activate` and
+  `direnv hook` both prepend themselves; direnv.bash loads first). Atuin uses the preexec
   mechanism (bash-preexec or ble.sh), not PROMPT_COMMAND directly. Do not
   conflate the two hook systems.
 - fzf Ctrl-R vs atuin Ctrl-R: atuin takes over if both present (last wins).
-- `assets/` directory and `CHANGELOG.md` are repo-only: whitelisted in
+- `assets/`, `tests/` and `CHANGELOG.md` are repo-only: whitelisted in
   `.gitignore` but excluded from rsync deployment (`myflec.exclude.lst`).
+  `tests/deploy.bats` fails when a tracked file other than the modules,
+  `.bash_aliases` and `.config/` would reach `$HOME`.
 - `assets/demo.tape` is the single source of truth for the terminal demo GIF.
   Regenerate only via `vhs assets/demo.tape` or the CI workflow.
 
@@ -158,7 +165,11 @@ agents and humans:
 - Git backups go through `myflec init <url>...`, `myflec backup [msg]` and
   `myflec restore <url>` (thin facades over the `_dotfiles.bash` toolbox):
   bare repo at `~/.dotfiles`, work-tree `$HOME`, push to every configured
-  remote, agnostic to submodules and to single/multiple remotes.
+  remote, agnostic to submodules and to single/multiple remotes. A restored
+  repo gets remote-tracking branches and an upstream, like an initialized
+  one; restore copies the files it overwrites under
+  `${XDG_STATE_HOME:-~/.local/state}/myflec-backup/<date>-restore/`, never
+  `/tmp`, and stops if a copy fails (`tests/dotfiles.bats`).
 - Template paths `.ssh/`, `.gitconfig`, `.gitconfig.d` MUST stay in
   `myflec.exclude.lst` (keep in sync): the repo versions are generic
   placeholders; deploying them over live credentials breaks SSH and resets
@@ -181,16 +192,21 @@ agents and humans:
 Run before proposing changes and again after:
 
 ```bash
-# Syntax check every module
-for f in .bashrc.d/*.bash .bashrc.d/loader; do
+# Syntax check every module and shell file
+for f in .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile; do
     bash -n "$f" || echo "SYNTAX: $f"
 done
 
 # Static analysis (follows source via -x, suppression in .shellcheckrc)
-shellcheck -x .bashrc.d/*.bash .bashrc.d/loader
+shellcheck -x -s bash .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile
 
-# Module behavior tests (bats suite)
+# Behavior tests (bats suite, sandbox $HOME from tests/helpers.bash)
 bats --tap tests/
+
+# YAML (CI, templates, tool configs)
+yamllint -d '{extends: default, rules: {line-length: disable, document-start: disable, truthy: disable}}' \
+    .github/workflows/*.yml .github/dependabot.yml .github/ISSUE_TEMPLATE/*.yml \
+    .gitlab-ci.yml .pre-commit-config.yaml .config/lazygit/config.yml
 
 # Smoke test (must exit 0)
 HOME=$PWD bash -c '. .bashrc.d/loader'
@@ -198,15 +214,20 @@ HOME=$PWD bash -c '. .bashrc.d/loader'
 # Smoke test with debug (must list all modules)
 HOME=$PWD MYFLEC_DEBUG=1 bash -c '. .bashrc.d/loader'
 
-# SSH: verify resolved config without connecting
-ssh -F .ssh/config -G github.com
-ssh -F .ssh/config -G github.com-work
-ssh -F .ssh/config -G gitlab.com
+# SSH: verify resolved config without connecting. A relative Include
+# resolves against ~/.ssh: point it at the repo copies first.
+sed "s|^Include config.d/\*|Include $PWD/.ssh/config.d/*|" .ssh/config >/tmp/ssh_config
+ssh -F /tmp/ssh_config -G github.com
+ssh -F /tmp/ssh_config -G github.com-work
+ssh -F /tmp/ssh_config -G gitlab.com
 
-# rsync deployment dry run (repo-only files must not appear).
+# rsync deployment dry run (repo-only files must not appear), on the
+# tracked files as deploy ships them: the working tree may hold untracked
+# state (smoke-test HOME files, a wt/ worktree) that deploy never sees.
 # Dummy target: checks exclusion rules only, NOT live parity. For a real
 # deploy use `myflec deploy` (dry run, backup, post-checks).
-rsync -avn --exclude-from 'myflec.exclude.lst' ./ /tmp/myflec-dryrun/
+src="$(mktemp -d)" && git checkout-index -a --prefix="$src/" &&
+    rsync -avn --exclude-from 'myflec.exclude.lst' "$src/" /tmp/myflec-dryrun/
 ```
 
 ## Test coverage policy
@@ -215,6 +236,10 @@ Write a behavior test when a silent regression would cost more than ten
 minutes to diagnose (environment wiring, the backup/restore contracts).
 The bats suite lives in `tests/`; keep it running on every host the CI
 supports (python3 is available on ubuntu-latest for socket fixtures).
+`tests/helpers.bash` gives every test a sandbox `$HOME`, its own git
+identity and the `_myflec_has` guard; fake a tool with a small script on
+`PATH` that mimics the real one's interface (see the 2.x keychain and the
+fnox fakes), never with a stub that accepts anything.
 
 ## Commits
 

@@ -64,6 +64,12 @@ git clone https://github.com/log0u7/myflec ~/myflec
 bash ~/myflec/install.sh -C ~/myflec
 ```
 
+### Requirements
+
+Linux with Bash 4.4 or later (CI tests Bash 5), `git`, `rsync` and `tar`.
+The loader hooks into a Debian-style `~/.bashrc`; on Fedora and RHEL, see
+[Troubleshooting](#troubleshooting).
+
 ### What the installer does
 
 - checks that `git`, `rsync` and `tar` are available;
@@ -170,24 +176,28 @@ left untouched.
 padded, values read-only):
 
 ```text
-MyFlec 0.9.0 (/home/logout/.bashrc.d)
+MyFlec v1.0.0 (~/.bashrc.d)
 
 update          up to date
 modules         33 (7 cores, 26 tools)
 aliases         184 defined
 agent           platform agent (SSH_AUTH_SOCK kept)
-dotfiles        ~/.dotfiles (3 remotes, clean)
+dotfiles        ~/.dotfiles (3 push targets, clean)
 keysbackup      2 archives (last 2026-12-16)
 ```
 
+- First line: the installed version (`git describe` of the installed
+  commit, e.g. `v1.0.0-3-g1a2b3c4` between releases).
 - `update`: `up to date`, or the pending change count with the exact
   command to run.
+- `aliases`: the aliases MyFlec defines (yours are not counted).
 - `agent`: the wiring the cascade resolved - `platform agent
   (SSH_AUTH_SOCK kept)`, `systemd socket`, `keychain` or `none` (see
-  [SSH keys backup](#ssh-keys-backup) section notes and SSH.md).
+  [SSH agent](SSH.md#ssh-agent-headless) in SSH.md).
+- `dotfiles`: the backup repo, its push targets, and `dirty` when tracked
+  files changed since the last backup.
 - `keysbackup`: `N archives (last date)`, `ready (no archive yet)` when
   the config is set but nothing was sealed yet, or `unconfigured`.
-- `dotfiles`: the bare backup repo state.
 
 The loaded modules list ships with the summary using
 `myflec status --modules`.
@@ -229,8 +239,9 @@ myflec backup "update foo"      # commit and push everywhere
 myflec restore git@github.com:user/dotfiles.git
 ```
 
-Files that would be overwritten are backed up to a temporary directory
-first; the path is printed. Submodules, if any, are restored too.
+Files that would be overwritten are first copied under
+`~/.local/state/myflec-backup/<date>-restore/`; the path is printed.
+Submodules, if any, are restored too.
 
 To stop tracking a file without deleting it: `myflec rm <path>`.
 
@@ -353,9 +364,9 @@ moves it): restore it from your password manager first.
 
 ### What stays out
 
-`known_hosts`, `known_hosts.old`, `authorized_keys` and the `cm-*` control
-sockets are excluded from the archive: the first two travel in the plaintext
-backup, the rest is runtime state.
+The archive leaves out `known_hosts`, `known_hosts.old` and
+`authorized_keys`, which hold no secret and can travel in the plaintext
+backup, and the `cm-*` control sockets, which are runtime state.
 
 ### Partial restore and oops recovery
 
@@ -384,22 +395,24 @@ identity file is required):
 ```bash
 # list what is inside without extracting
 age -d -i ~/.config/age/ssh-keys-backup.key \
-    ~/projets/logout/ssh-keys-backup/ssh-keys-<date>.tar.gz.age \
+    ~/.local/share/myflec/keys-backup/ssh-keys-<date>.tar.gz.age \
     | tar -tzf -
 
-# extract one file into a temp directory (never straight into ~/.ssh)
-mkdir -p /tmp/keys-restore && cd /tmp/keys-restore
+# extract one key into a private temp directory (never straight into ~/.ssh)
+cd "$(mktemp -d)"
 age -d -i ~/.config/age/ssh-keys-backup.key \
-    ~/projets/logout/ssh-keys-backup/ssh-keys-<date>.tar.gz.age \
-    | tar -xz --wildcards '*/config.d/*'
+    ~/.local/share/myflec/keys-backup/ssh-keys-<date>.tar.gz.age \
+    | tar -xzf - .ssh/github.com_perso_ed25519
 
 # review, then move by hand into ~/.ssh/
 ```
 
-**Everything is wrong, roll back the whole `$HOME` config**: rerun
-`myflec restore <url>`. It refuses to overwrite silently: conflicting
-files are backed up to `~/.local/state/myflec-backup/<date>/` first, the
-path is printed, and you diff before deciding.
+**Everything is wrong, roll back the whole `$HOME` config** to the last
+backup: `dot stash` puts every tracked file back to its last committed
+version and keeps your current changes aside (`dot stash pop` brings them
+back). To go back further, find the commit with `dot log`, then
+`dot checkout <commit> -- <path>`. `myflec restore` is for a new machine:
+it refuses to run while `~/.dotfiles` exists.
 
 ## Tools
 
@@ -472,7 +485,7 @@ order, then starts Starship.
 | Module | Role |
 |---|---|
 | `_aliases.bash` | Short aliases for core helpers (`calc`, `mkcd`, `extract`, `myflec`) |
-| `_config.bash` | Locale, history, pager, colors, TERM |
+| `_config.bash` | Locale (`MYFLEC_LANG`), history, pager, colors, TERM |
 | `_dotfiles.bash` | Backup toolbox behind `myflec init/backup/restore/...`, `dot` alias |
 | `_functions.bash` | Core helpers (`setup_tool_path`, `mkcd`, `extract`, `calc`, GPG, host search) |
 | `_keysbackup.bash` | Age-encrypted `~/.ssh` archive behind `myflec keys-backup/keys-restore` |
@@ -483,11 +496,20 @@ order, then starts Starship.
 | `glow`, `mdq`, `yq`, `jq`, `docker` | Docker-run tools and Docker aliases |
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
-| `ssh.bash` | Key generation (`sshkg`, `sshadd`) |
+| `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`) |
 | `vim.bash`, `byobu.bash`, `opencode.bash` | Editor, multiplexer, AI agent env |
 
 `.bash_aliases` is sourced by the stock Debian/Ubuntu `.bashrc` and kept
 separate on purpose.
+
+`_config.bash` sets `LANG` to `MYFLEC_LANG` (default `fr_FR.UTF-8`) when
+the system provides that locale. To keep your system locale, or pick
+another one, set it in `~/.bashrc` above the MyFlec lines:
+
+```bash
+export MYFLEC_LANG=            # keep the system locale
+export MYFLEC_LANG=en_US.UTF-8 # or choose one (ignored if not installed)
+```
 
 Set `MYFLEC_DEBUG=1` to print one line per loaded module at startup:
 
@@ -520,6 +542,11 @@ yourself. Details, bastions, tunnels and multiplexing are in
   add `call setenv('PYTHONHOME', v:null)` to `~/.vim/vimrc`.
 - **`git push` hangs on a restricted network**: port 22 is blocked; check
   `ssh -G github.com | grep -E 'hostname|port'` (expected: port 443).
+- **`_myflec_has: command not found` at startup (Fedora, RHEL)**: the
+  stock `~/.bashrc` of these distributions sources every file of
+  `~/.bashrc.d` itself (`for rc in ~/.bashrc.d/*`), modules included.
+  Remove that loop: the MyFlec loader loads the modules, in order. The
+  installer warns when it finds it.
 
 ## Contributing
 
