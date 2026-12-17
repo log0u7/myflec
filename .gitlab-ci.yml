@@ -11,13 +11,13 @@ shellcheck:
   script:
     - |
       fail=0
-      for f in .bashrc.d/*.bash .bashrc.d/loader; do
+      for f in .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile; do
         bash -n "$f" || { echo "Syntax error: $f"; fail=1; }
       done
       exit "$fail"
     - |
       fail=0
-      for f in .bashrc.d/*.bash .bashrc.d/loader; do
+      for f in .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile tests/helpers.bash; do
         shellcheck -x -s bash "$f" || fail=1
       done
       exit "$fail"
@@ -35,6 +35,5 @@ yamllint:
   script:
     - |
       yamllint -d '{extends: default, rules: {line-length: disable, document-start: disable, truthy: disable}}' \
-        .github/workflows/lint.yml \
-        .github/workflows/demo.yml \
-        .gitlab-ci.yml
+        .github/workflows/*.yml .github/dependabot.yml .github/ISSUE_TEMPLATE/*.yml \
+        .gitlab-ci.yml .pre-commit-config.yaml .config/lazygit/config.yml
