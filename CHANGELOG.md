@@ -63,6 +63,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request, as `main` only takes squash merges; the tag goes on the merge
   commit, then the tag and `main` go to every forge, GitLab mirror included
 
+### Removed
+
+- NotABug, as a mirror and as a forge: the service is gone. The installer
+  and `myflec deploy`/`update` no longer try it after GitHub and GitLab,
+  deploy no longer checks an SSH identity for it (one warning less per
+  deploy), and the `.ssh/config` template and the docs drop it. A
+  `MYFLEC_URL` pointing at NotABug stops working
+
 ### Fixed
 
 - GitLab CI: the shellcheck job stopped after the syntax check (`exit`

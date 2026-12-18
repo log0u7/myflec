@@ -73,7 +73,7 @@ The loader hooks into a Debian-style `~/.bashrc`; on Fedora and RHEL, see
 ### What the installer does
 
 - checks that `git`, `rsync` and `tar` are available;
-- fetches MyFlec (GitHub, then GitLab and NotABug if unreachable);
+- fetches MyFlec (GitHub, then GitLab if unreachable);
 - runs `myflec deploy`: shows a dry run, asks for confirmation, backs up
   every file it overwrites under `~/.local/state/myflec-backup/<date>/`,
   then checks the SSH and git identity setup (warnings only);
@@ -564,7 +564,6 @@ History is in [CHANGELOG.md](CHANGELOG.md).
 |---|---|
 | GitHub | https://github.com/log0u7/myflec |
 | GitLab | https://gitlab.com/log0u7/myflec |
-| NotABug | https://notabug.org/log0u7/myflec |
 
 ## License
 
