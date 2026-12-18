@@ -49,6 +49,19 @@ teardown() {
         < <(age -d -i "$XDG_CONFIG_HOME/age/ssh-keys-backup.key" "${archives[0]}" | tar -tzf -)
 }
 
+@test "keys-backup from a subdirectory of ~ tracks and pushes the archive" {
+    run fMyflec init "$TEST_SANDBOX/bare.git"
+    [ "$status" -eq 0 ]
+    mkdir -p "$HOME/projects"
+    cd "$HOME/projects" || return 1
+    run fMyflec keys-backup "from a subdirectory"
+    [ "$status" -eq 0 ]
+    local archives=("$HOME"/.local/share/myflec/keys-backup/*.age)
+    [ -f "${archives[0]}" ]
+    grep -qxF ".local/share/myflec/keys-backup/${archives[0]##*/}" \
+        < <(git -C "$TEST_SANDBOX/bare.git" ls-tree -r --name-only main)
+}
+
 @test "keys-restore decrypts an archive into a fresh HOME" {
     run fMyflec init "$TEST_SANDBOX/bare.git"
     [ "$status" -eq 0 ]

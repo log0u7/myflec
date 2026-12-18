@@ -187,6 +187,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `myflec keys-backup` run from a subdirectory of `$HOME` sealed the
+  archive but could not stage it (`git add` read its path from the current
+  directory), so nothing was committed or pushed; from `~` it worked
 - `myflec update` counts a module version that a merge commit made (two
   changes to one file, merged) as shipped: with a local clone holding
   merges, it kept such an untouched module as yours, with a

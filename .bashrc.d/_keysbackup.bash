@@ -105,8 +105,10 @@ _keysbackup_run() {
 	local _path _msg="${1:-ssh keys backup $(date +%Y-%m-%d)}"
 	_path="$(_keysbackup_generate)" || return 1
 	echo "Archive: $HOME/$_path"
-	# dotfiles-backup commits tracked files only: stage the new archive first
-	_dot_git add -- "$_path" || return 1
+	# dotfiles-backup commits tracked files only: stage the new archive first.
+	# $_path is relative to $HOME: anchor it there (:/), whatever the current
+	# directory is (git resolves a plain path against it)
+	_dot_git add -- ":/$_path" || return 1
 	dotfiles-backup "$_msg"
 }
 
