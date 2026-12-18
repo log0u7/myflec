@@ -30,21 +30,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # The triggering ref, without the token in .git/config: the tape runs
-      # git and lazygit in this checkout
+      # The triggering ref, without the token in .git/config: the tape
+      # installs MyFlec from it (install.sh) and clones it, in a throwaway
+      # HOME
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Deploy MyFlec to HOME
-        run: |
-          ln -s "$GITHUB_WORKSPACE/.bashrc.d" "$HOME/.bashrc.d"
-          ln -s "$GITHUB_WORKSPACE/.gitconfig" "$HOME/.gitconfig"
-          ln -s "$GITHUB_WORKSPACE/.gitconfig.d" "$HOME/.gitconfig.d"
-          mkdir -p "$HOME/.config"
-          ln -s "$GITHUB_WORKSPACE/.config/starship.toml" "$HOME/.config/starship.toml"
-          mkdir -p "$HOME/.config/lazygit"
-          ln -s "$GITHUB_WORKSPACE/.config/lazygit/config.yml" "$HOME/.config/lazygit/config.yml"
 
       - name: Install bash-preexec (atuin up-arrow keybinding)
         working-directory: ${{ runner.temp }}

@@ -105,6 +105,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2.0.1 (vhs 2 needs neither ttyd nor Chrome); bash-preexec 0.7.0 and the
   Hack Nerd Font 3.5.1 are checked against their SHA256. The rendering job
   gets a read-only token, and only the push gets write access
+- Demo GIF: it now shows MyFlec itself: `myflec status`, a backup
+  (`myflec changes`, then `myflec backup` pushing to two remotes) and the
+  git identity chosen by the directory
 
 ### Removed
 
@@ -125,6 +128,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   requests). That pull request changes the GIF alone and runs no lint
   job, so it never waits for a maintainer's approval. A manual run
   renders the tape of the branch it runs on, no longer always `main`
+- Demo tape: it ran in your HOME and in the checkout, so regenerating the
+  GIF locally ended with `git checkout -- .`, which dropped every
+  uncommitted change, and its new file never showed as untracked (the
+  repository ignores it). It now installs MyFlec with `install.sh` into a
+  throwaway HOME and works in a throwaway clone
 - `myflec deploy` copied `tests/` into `~/tests/` (since 0.9.0): delete
   that directory if a deploy created it
 - `myflec deploy` without rsync, or with any failed dry run, said "nothing
