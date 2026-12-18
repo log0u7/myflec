@@ -97,12 +97,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ns` are npm's in MyFlec. Nix's own completion is loaded from its
   profile (`~/.nix-profile`, or the default profile of a multi-user
   install) when bash-completion, which it needs, has not done it yet
-- bats suite: 86 tests (install.sh, deploy, update end to end, backup
-  and restore contracts, reload, keys-backup and its age round trip,
-  status, locale, login shells, `set -u`, fnox, atuin, language modules,
-  SSH key generation, submodules, alias names, the PATH, docker and
-  completion helpers, `venvdel` and `node-clean`), sharing a sandbox
-  setup (`tests/helpers.bash`)
+- bats suite: 180 tests (install.sh, deploy, update end to end,
+  uninstall, doctor, backup and restore contracts with the secret scan,
+  reload, enable and disable, the myflec completion, keys-backup and its
+  age round trip, status, locale, login shells, `set -u`, fzf and atuin,
+  ble.sh, podman and docker, the language and infrastructure modules, SSH
+  key generation, submodules, alias names, the PATH, container and
+  completion helpers, `venvdel` and `node-clean`), sharing a sandbox setup
+  (`tests/helpers.bash`)
 - `mise.toml` pins the development tools (bats 1.14.0, age 1.4.0,
   shellcheck 0.12.0): `mise install` gives a local run the versions both
   CIs use. Repo-only, never deployed; `mise.toml.example` stays the
