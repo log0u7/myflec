@@ -11,7 +11,7 @@ This file is the durable, agent-facing context.
   - Tool modules load next, alphabetically.
   - `_myflec.bash` provides the `myflec` command, the single user-facing
     entry point: `status`, `reload [--full]`, `enable|disable <module>...`,
-    `deploy`, `update`, and the backup
+    `deploy`, `update`, `uninstall`, and the backup
     commands `init`, `add`, `rm`, `submodule [add|update]`, `backup`, `restore`, `sync`, `changes`,
     `files`, `remote [add|rm]`, plus `keys-backup` and `keys-restore`
     (`_keysbackup.bash`, age-encrypted archive of `~/.ssh`). Its bash
@@ -191,6 +191,19 @@ agents and humans:
   Refuses to run while the user's backup repo holds unsaved, non-shipped
   changes under `.bashrc.d`, staged or not, from any directory
   (`tests/update.bats`).
+- Uninstall goes through `myflec uninstall [-C repo] [--yes]`: dry run,
+  confirmation, then a copy of everything it removes, and of `~/.bashrc`,
+  under `${XDG_STATE_HOME:-~/.local/state}/myflec-backup/<date>-uninstall/`
+  (never `/tmp`; a failed copy stops it before any change). It edits
+  `~/.bashrc` only to delete the exact block install.sh appends
+  (`_myflec_hook`, the `profile` file line for line: change them together,
+  and keep the blocks of earlier installs recognized), and refuses when
+  `~/.bashrc` sources the loader any other way. It removes named paths
+  only: the files of `~/.bashrc.d` the repo shipped (path history, changed
+  ones included), the `.myflec-new` files, the entries MyFlec writes in
+  the cache and state dirs; the user's own modules stay. Never
+  `~/.dotfiles`, `~/.ssh`, `~/.gitconfig*`, `~/.bash_aliases`, `~/.config`
+  or the earlier backups (`tests/uninstall.bats`).
 - Git backups go through `myflec init <url>...`, `myflec backup [msg]` and
   `myflec restore <url>` (thin facades over the `_dotfiles.bash` toolbox):
   bare repo at `~/.dotfiles`, work-tree `$HOME`, push to every configured

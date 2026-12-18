@@ -12,6 +12,7 @@
 #   myflec enable|disable <module>... -> load or skip tool modules (kept on disk)
 #   myflec deploy [-C repo] [--yes] -> install into $HOME (dry run, confirm, backup, checks)
 #   myflec update [-C repo] [--yes] -> update ~/.bashrc.d, keeping local changes
+#   myflec uninstall [-C repo] [--yes] -> remove MyFlec (dry run, confirm, backup)
 #   (deploy/update fetch MyFlec online by default; -C or MYFLEC_REPO: local clone)
 #   myflec init <url> [<url>...]    -> create the backup repo (first URL = origin)
 #   myflec add <path>...            -> start tracking files in the backup
@@ -65,6 +66,10 @@ fMyflec() {
 	update)
 		shift
 		_myflec_update "$@"
+		;;
+	uninstall)
+		shift
+		_myflec_uninstall "$@"
 		;;
 	init)
 		shift
@@ -140,6 +145,10 @@ Install and update (MyFlec -> $HOME, online by default):
                           Update ~/.bashrc.d only; files you changed are kept
                           (new version: <file>.myflec-new)
                           -C <clone> or MYFLEC_REPO: use a local clone
+  uninstall [-C repo] [--yes]
+                          Remove MyFlec: the loader hook, the files it
+                          shipped, its cache and state; your own modules
+                          stay. Dry run, confirm, backup of all it removes
 
 Backup ($HOME <-> git, bare repo at ~/.dotfiles):
   init <url> [<url>...]   Create the backup repo (extra URLs = push targets)
@@ -678,8 +687,8 @@ _myflec_shipped() {
 	grep -q " $2 " < <(git -C "$_repo" log --format= --raw --no-abbrev -- "$1")
 }
 
-# Print one section of the update plan: a title with a count, then the
-# names in columns (core modules first). Nothing when the list is empty.
+# Print one section of a plan (update, uninstall): a title with a count,
+# then the names in columns (core modules first). Nothing when it is empty.
 _myflec_update_list() {
 	local _title="$1" _w=0 _cols _i=0 _n
 	shift
@@ -853,6 +862,255 @@ _myflec_update() {
 	return 0
 }
 
+# ---- uninstall ------------------------------------------------------------
+# Remove MyFlec from $HOME: the loader hook of ~/.bashrc (the exact block
+# install.sh appends, never a guess), the files of ~/.bashrc.d the repo
+# shipped (as shipped or changed by you: path history, as update reads
+# it) and the .myflec-new files of update, the known entries of the cache
+# and of the state directory. Files the repo never shipped (your own
+# modules) stay. A dry run, a confirmation, then a copy of everything it
+# removes, and of ~/.bashrc, under myflec-backup/<date>-uninstall/: a
+# failed copy stops it before any change. Never touches ~/.dotfiles,
+# ~/.ssh, ~/.gitconfig*, ~/.bash_aliases, ~/.config or earlier backups.
+
+# The loader hook install.sh appends to ~/.bashrc: the repo's profile
+# file, line for line (tests/uninstall.bats checks that they match)
+_myflec_hook() {
+	cat <<'EOF'
+
+# include loader
+if [ -r ~/.bashrc.d/loader ]; then
+    . ~/.bashrc.d/loader
+fi
+EOF
+}
+
+# Find the hook in ~/.bashrc. Sets _hook_from and _hook_to, the lines of
+# the block, the blank line install.sh puts before it included (0 and 0
+# when ~/.bashrc does not source the loader). Fails when ~/.bashrc sources
+# the loader any other way: an edited block, a second one, a line of yours.
+_myflec_hook_lines() {
+	local _i _j _match _re='^[^#]*bashrc\.d/loader'
+	local -a _rc _hook
+	_hook_from=0 _hook_to=0
+	[ -f "$HOME/.bashrc" ] || return 0
+	mapfile -t _rc <"$HOME/.bashrc"
+	mapfile -t _hook < <(_myflec_hook)
+	# _hook[0] is the blank line; the block is _hook[1] and the lines after
+	for ((_i = 0; _i + ${#_hook[@]} - 1 <= ${#_rc[@]}; _i++)); do
+		_match=1
+		for ((_j = 1; _j < ${#_hook[@]}; _j++)); do
+			if [ "${_rc[_i + _j - 1]}" != "${_hook[_j]}" ]; then
+				_match=0
+				break
+			fi
+		done
+		[ "$_match" -eq 1 ] || continue
+		[ "$_hook_to" -eq 0 ] || return 1
+		_hook_from=$((_i + 1)) _hook_to=$((_i + ${#_hook[@]} - 1))
+		if [ "$_i" -gt 0 ] && [ -z "${_rc[_i - 1]}" ]; then
+			_hook_from=$_i
+		fi
+	done
+	for ((_i = 0; _i < ${#_rc[@]}; _i++)); do
+		if [ $((_i + 1)) -ge "$_hook_from" ] && [ $((_i + 1)) -le "$_hook_to" ]; then
+			continue
+		fi
+		if [[ ${_rc[_i]} =~ $_re ]]; then
+			return 1
+		fi
+	done
+	return 0
+}
+
+# The versions that deploy replaced outside ~/.bashrc.d, kept in its
+# backups (myflec-backup/<date>/, no suffix): uninstall leaves the files
+# deploy installed there (~/.bash_aliases, ~/.config), these are the ones
+# from before.
+_myflec_uninstall_replaced() {
+	local _d
+	for _d in "${XDG_STATE_HOME:-$HOME/.local/state}"/myflec-backup/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]; do
+		[ -d "$_d" ] || continue
+		find "$_d" -path "$_d/.bashrc.d" -prune -o -type f -print | LC_ALL=C sort
+	done
+}
+
+_myflec_uninstall() {
+	local _repo _local _assume_yes
+	_myflec_repo_args uninstall "$@" || return 1
+	# every path below hangs off $HOME: never a guess at it
+	case "$HOME" in
+	"" | /)
+		echo "myflec uninstall: HOME is '$HOME', refusing." >&2
+		return 1
+		;;
+	esac
+	local _live="$HOME/.bashrc.d" _top _hook_from _hook_to
+	local _cache="${XDG_CACHE_HOME:-$HOME/.cache}/myflec"
+	local _state="${XDG_STATE_HOME:-$HOME/.local/state}/myflec"
+	# the entries MyFlec writes there; anything else stays
+	local -a _cache_items=(repo completions) _state_items=(deployed update-check update-check.tmp)
+
+	# ~/.bashrc: the block of install.sh exactly, or no hook at all
+	if ! _myflec_hook_lines; then
+		echo "myflec uninstall: ~/.bashrc sources the loader, but not only through" >&2
+		echo "the block install.sh appends: nothing changed. Remove these lines" >&2
+		echo "yourself, then run myflec uninstall again:" >&2
+		grep -nE '^[^#]*bashrc\.d/loader' "$HOME/.bashrc" | sed 's/^/  /' >&2
+		return 1
+	fi
+	# ~/.bashrc.d of a MyFlec clone (a link to it, or HOME at its root)
+	if [ -d "$_live" ] && _top="$(git -C "$_live" rev-parse --show-toplevel 2>/dev/null)" &&
+		[ -f "$_top/myflec.exclude.lst" ]; then
+		echo "myflec uninstall: $_live is in the MyFlec clone $_top, refusing." >&2
+		return 1
+	fi
+
+	# ~/.bashrc.d, entry by entry, against the repo's path history
+	local -a _entries=() _shipped=() _changed=() _new=() _mine=()
+	local _f _name _n
+	for _f in "$_live"/* "$_live"/.[!.]* "$_live"/..?*; do
+		if [ -e "$_f" ] || [ -L "$_f" ]; then _entries+=("${_f##*/}"); fi
+	done
+	if [ ${#_entries[@]} -gt 0 ] && [ "$_local" -eq 0 ]; then
+		# the online copy as it is (offline too), fetched only when missing
+		_repo="$_cache/repo"
+		if ! git -C "$_repo" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+			_myflec_fetch || {
+				rmdir -- "$_cache" 2>/dev/null # left empty by the failed fetch
+				echo "myflec uninstall: no MyFlec history to tell its files from yours:" >&2
+				echo "connect to the network, or use -C <clone>. Nothing changed." >&2
+				return 1
+			}
+		fi
+	fi
+	for _name in "${_entries[@]}"; do
+		_f="$_live/$_name"
+		if [ -d "$_f" ] && [ ! -L "$_f" ]; then
+			_mine+=("$_name/")
+		elif [[ $_name == *.myflec-new ]]; then
+			_new+=("$_name")
+		elif [ -z "$(git -C "$_repo" log -1 --format=%h -- ":(literal).bashrc.d/$_name" 2>/dev/null)" ]; then
+			_mine+=("$_name")
+		elif _myflec_shipped ":(literal).bashrc.d/$_name" "$(git hash-object "$_f" 2>/dev/null)"; then
+			_shipped+=("$_name")
+		else
+			_changed+=("$_name")
+		fi
+	done
+	local -a _cached=() _stated=()
+	for _n in "${_cache_items[@]}"; do
+		if [ -e "$_cache/$_n" ] || [ -L "$_cache/$_n" ]; then _cached+=("$_n"); fi
+	done
+	for _n in "${_state_items[@]}"; do
+		if [ -e "$_state/$_n" ] || [ -L "$_state/$_n" ]; then _stated+=("$_n"); fi
+	done
+	if [ "$_hook_to" -eq 0 ] && [ $((${#_shipped[@]} + ${#_changed[@]} + ${#_new[@]} + ${#_cached[@]} + ${#_stated[@]})) -eq 0 ]; then
+		echo "myflec uninstall: MyFlec is not installed here, nothing to do."
+		return 0
+	fi
+
+	# The plan
+	local _backup
+	_backup="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$(date +%F-%H%M%S)-uninstall"
+	echo "Uninstall MyFlec:"
+	echo ""
+	if [ "$_hook_to" -gt 0 ]; then
+		echo "  ~/.bashrc: remove the loader hook (lines $_hook_from-$_hook_to)"
+	else
+		echo "  ~/.bashrc: no loader hook, left as it is"
+	fi
+	echo ""
+	_myflec_update_list "Remove, as MyFlec shipped them" "${_shipped[@]}"
+	_myflec_update_list "Remove, MyFlec files you changed (your version goes to the backup)" "${_changed[@]}"
+	_myflec_update_list "Remove, new versions left by update" "${_new[@]}"
+	_myflec_update_list "Keep, your own files: MyFlec never shipped them (~/.bashrc.d stays)" "${_mine[@]}"
+	if [ ${#_cached[@]} -gt 0 ]; then
+		echo "  $(_myflec_tilde "$_cache"): remove ${_cached[*]}"
+	fi
+	if [ ${#_stated[@]} -gt 0 ]; then
+		echo "  $(_myflec_tilde "$_state"): remove ${_stated[*]}"
+	fi
+	echo ""
+	echo "Backup of all it removes, and of ~/.bashrc: $(_myflec_tilde "$_backup")"
+	echo "Never touched: ~/.dotfiles, ~/.ssh, ~/.gitconfig*, ~/.bash_aliases, ~/.config"
+	echo "(your settings in ~/.config/myflec too) and the earlier backups."
+	if ! _myflec_confirm "$_assume_yes" "Uninstall MyFlec?"; then
+		echo "myflec uninstall: aborted, nothing changed."
+		return 1
+	fi
+
+	# Copy first: a failed copy stops everything, nothing changed yet
+	local _p _rel _failed=""
+	local -a _remove=()
+	for _name in "${_shipped[@]}" "${_changed[@]}" "${_new[@]}"; do
+		_remove+=("$_live/$_name")
+	done
+	for _n in "${_cached[@]}"; do _remove+=("$_cache/$_n"); done
+	for _n in "${_stated[@]}"; do _remove+=("$_state/$_n"); done
+	if ! mkdir -p "${_backup%/*}" 2>/dev/null || ! mkdir "$_backup" 2>/dev/null; then
+		echo "myflec uninstall: cannot create $_backup, nothing changed." >&2
+		return 1
+	fi
+	if [ -f "$HOME/.bashrc" ]; then
+		cp -pL "$HOME/.bashrc" "$_backup/.bashrc" || _failed=1
+	fi
+	for _p in "${_remove[@]}"; do
+		_rel="${_p#"$HOME"/}"
+		_rel="${_rel#/}"
+		{ mkdir -p "$_backup/${_rel%/*}" && cp -a "$_p" "$_backup/$_rel"; } || _failed=1
+	done
+	if [ -n "$_failed" ]; then
+		echo "myflec uninstall: backup incomplete, nothing changed. Check $_backup" >&2
+		return 1
+	fi
+
+	# ~/.bashrc without the hook, written in place (a link stays a link)
+	if [ "$_hook_to" -gt 0 ] && ! sed "${_hook_from},${_hook_to}d" "$_backup/.bashrc" >"$HOME/.bashrc"; then
+		echo "myflec uninstall: ~/.bashrc not rewritten: restore it from $_backup/.bashrc" >&2
+		return 1
+	fi
+	# Named paths only: the entries listed above, under fixed directories
+	for _name in "${_shipped[@]}" "${_changed[@]}" "${_new[@]}"; do
+		rm -f -- "$HOME/.bashrc.d/${_name:?}"
+	done
+	for _n in "${_cached[@]}"; do
+		rm -rf -- "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/${_n:?}"
+	done
+	for _n in "${_stated[@]}"; do
+		rm -f -- "${XDG_STATE_HOME:-$HOME/.local/state}/myflec/${_n:?}"
+	done
+	rmdir -- "$HOME/.bashrc.d" "${XDG_CACHE_HOME:-$HOME/.cache}/myflec" \
+		"${XDG_STATE_HOME:-$HOME/.local/state}/myflec" 2>/dev/null || true
+
+	echo ""
+	echo "myflec uninstall: done. Backup: $(_myflec_tilde "$_backup")"
+	if [ ${#_mine[@]} -gt 0 ]; then
+		echo "Kept in ~/.bashrc.d, loaded by nothing now: ${_mine[*]}"
+	fi
+	for _p in "$_cache" "$_state"; do
+		if [ -e "$_p" ]; then echo "Kept $(_myflec_tilde "$_p"): it holds files uninstall does not know."; fi
+	done
+	echo "Left as they are: ~/.bash_aliases and ~/.config, where deploy installed"
+	echo "files too. The versions deploy replaced there, if any, are in its backups:"
+	local -a _old=()
+	mapfile -t _old < <(_myflec_uninstall_replaced)
+	if [ ${#_old[@]} -gt 0 ]; then
+		for _p in "${_old[@]}"; do echo "  $(_myflec_tilde "$_p")"; done
+	else
+		echo "  none: deploy replaced no file there."
+	fi
+	if [ -d "${_DOTFILES_DIR:-$HOME/.dotfiles}" ]; then
+		echo "Your backup repo is untouched; what it tracks of the files above shows in:"
+		# shellcheck disable=SC2016 # $HOME printed as is, to copy and paste
+		echo '  git --git-dir=$HOME/.dotfiles --work-tree=$HOME status'
+	fi
+	echo ""
+	echo "Next: open a new shell (exec bash), this one still has MyFlec loaded."
+	echo "To reinstall: curl -fsSL https://raw.githubusercontent.com/log0u7/myflec/main/install.sh | bash"
+	return 0
+}
+
 # ---- backup / restore (delegates to _dotfiles.bash) ----------------------
 # Argument checks of init, restore and remote add/rm live in the dotfiles-*
 # functions; only the commands implemented here check their own.
@@ -991,14 +1249,13 @@ _myflec_complete() {
 	case "$_sub" in
 	status) [ "$COMP_CWORD" -eq 2 ] && _words="--modules" ;;
 	reload) [ "$COMP_CWORD" -eq 2 ] && _words="--full" ;;
-	deploy | update)
+	deploy | update | uninstall)
 		if [ "$_prev" = -C ]; then
 			compopt -o dirnames 2>/dev/null
 			return 0
 		fi
 		_words="-C --yes"
 		;;
-	uninstall) _words="--yes" ;;
 	enable | disable)
 		while IFS= read -r _f; do
 			_f="${_f##*/}"

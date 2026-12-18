@@ -137,14 +137,43 @@ run.
 ## Uninstall
 
 ```bash
+myflec uninstall
+exec bash
+```
+
+`uninstall` lists what it will do, asks, then:
+
+- removes the loader hook from `~/.bashrc`: the exact block the installer
+  added. If that block was edited, or `~/.bashrc` loads MyFlec some other
+  way, it changes nothing and shows the lines to remove by hand;
+- removes from `~/.bashrc.d` the files MyFlec shipped, the modules you
+  changed included (your version goes to the backup), and the
+  `.myflec-new` files that `update` left. Your own modules, files MyFlec
+  never shipped, stay, and so does `~/.bashrc.d` for them;
+- removes the online copy and the completion cache (`~/.cache/myflec`),
+  and the state (`~/.local/state/myflec`).
+
+Before the first change, it copies everything it removes, and
+`~/.bashrc`, under `~/.local/state/myflec-backup/<date>-uninstall/`: a
+failed copy stops it. It never touches your backup repo (`~/.dotfiles`),
+`~/.ssh`, `~/.gitconfig*`, `~/.bash_aliases`, `~/.config` (your settings
+in `~/.config/myflec` included) or the earlier backups. `--yes` skips the
+question. To tell MyFlec's files from yours, it reads the history of
+MyFlec in the online copy, fetched only if it is missing, or in a clone
+given with `-C <clone>` (offline).
+
+Files that `deploy` replaced (for instance `~/.bash_aliases` or
+`~/.config/starship.toml`) stay as `deploy` left them: their previous
+version is under `~/.local/state/myflec-backup/<date>/`, and `uninstall`
+lists it. To reinstall later, see [Install](#install).
+
+Without the `myflec` command, by hand (this also deletes your own modules
+in `~/.bashrc.d`):
+
+```bash
 sed -i '/# include loader/,/^fi$/d' ~/.bashrc   # remove the loader hook
 rm -rf ~/.bashrc.d ~/.cache/myflec ~/.local/state/myflec
 ```
-
-Files that `deploy` replaced (for instance `~/.bash_aliases` or
-`~/.config/starship.toml`) have their previous version under
-`~/.local/state/myflec-backup/<date>/`. Your backup repo (`~/.dotfiles`) is
-left untouched.
 
 ## The myflec command
 
@@ -157,6 +186,7 @@ left untouched.
 | `myflec disable <module>...` | Stop loading tool modules: their files stay, and `update` keeps them current |
 | `myflec deploy [-C repo] [--yes]` | Install everything into `$HOME` (dry run, confirm, backup, checks) |
 | `myflec update [-C repo] [--yes]` | Update `~/.bashrc.d`, keeping your changes |
+| `myflec uninstall [-C repo] [--yes]` | Remove MyFlec (dry run, confirm, backup); your own modules stay |
 | `myflec init <url> [<url>...]` | Create the backup repo, extra URLs become push targets |
 | `myflec add <path>...` | Start tracking files in the backup |
 | `myflec rm <path>...` | Stop tracking files (they stay on disk) |
