@@ -120,11 +120,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ends the job's shell), so shellcheck and the smoke tests never ran there
 - Demo workflow: the regenerated GIF could not reach `main` since `main`
   only takes pull requests, so the README GIF dated from August. The
-  workflow now force-pushes it to the branch `chore/demo-gif`, and its job
-  summary links the pull request to open. That pull request changes the
-  GIF alone and runs no lint job, so a new push of the workflow to it no
-  longer waits for a maintainer's approval. A manual run renders the tape
-  of the branch it runs on, no longer always `main`
+  workflow now force-pushes it to the branch `chore/demo-gif` and opens
+  the pull request (the repository allows workflows to open pull
+  requests). That pull request changes the GIF alone and runs no lint
+  job, so it never waits for a maintainer's approval. A manual run
+  renders the tape of the branch it runs on, no longer always `main`
 - `myflec deploy` copied `tests/` into `~/tests/` (since 0.9.0): delete
   that directory if a deploy created it
 - `myflec deploy` without rsync, or with any failed dry run, said "nothing

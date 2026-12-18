@@ -293,11 +293,13 @@ Examples:
 - Workflow `.github/workflows/demo.yml` regenerates it when a push to
   `main` changes `assets/demo.tape`, or on `workflow_dispatch` (any branch:
   it renders that branch's tape). It never pushes to `main` (ruleset
-  `protect-main`): the `publish` job, the only one with `contents: write`,
-  force-pushes the GIF to `chore/demo-gif` (the token reaches that push
-  alone) and its job summary links the pull request to open, as
-  GITHUB_TOKEN may not open one. The `render` job runs the tools with a
-  read-only token. Downloads stay pinned: mise through `jdx/mise-action`
+  `protect-main`): the `publish` job, the only one with write access
+  (`contents`, `pull-requests`), force-pushes the GIF to `chore/demo-gif`
+  and, for a run on `main`, opens the pull request unless one is open
+  (the token reaches those two steps alone). That needs the repository
+  setting "Allow GitHub Actions to create and approve pull requests";
+  default workflow permissions stay read. Merging it stays the user's
+  call. The `render` job runs the tools with a read-only token. Downloads stay pinned: mise through `jdx/mise-action`
   (commit SHA) at the version of `lint.yml`, vhs through mise,
   bash-preexec and the Hack Nerd Font by release and SHA256; the demo
   tools take their latest release, checked by mise. A pull request that

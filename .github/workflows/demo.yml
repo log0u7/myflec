@@ -1,11 +1,13 @@
 ---
 name: Generate demo GIF
 
-# Renders assets/demo.gif from assets/demo.tape, then force-pushes it to the
-# branch chore/demo-gif: main only takes pull requests (ruleset
-# protect-main), and GITHUB_TOKEN may not open them here, so the job summary
-# links the one to open. A manual run renders the tape of the branch it runs
-# on: gh workflow run demo.yml --ref <branch>
+# Renders assets/demo.gif from assets/demo.tape, force-pushes it to the
+# branch chore/demo-gif and, for a run on main, opens its pull request (main
+# only takes pull requests: ruleset protect-main). Opening one needs the
+# repository setting "Allow GitHub Actions to create and approve pull
+# requests" (Settings > Actions > General); only the publish job asks for
+# that right. A manual run renders the tape of the branch it runs on:
+# gh workflow run demo.yml --ref <branch>
 
 on:
   workflow_dispatch:
@@ -101,13 +103,14 @@ jobs:
           retention-days: 7
 
   # The only job with write access: it runs no third-party code, and only
-  # its push step gets the token
+  # its push and pull request steps get the token
   publish:
     needs: render
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
+      pull-requests: write
     env:
       BRANCH: chore/demo-gif
     steps:
@@ -142,17 +145,32 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
 
-      - name: Link the pull request to open
+      # On main, open the pull request unless one is open: the push updated
+      # it. A run on another branch renders a GIF that builds on that
+      # branch, so it opens nothing and links the comparison
+      - name: Open the pull request
         if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?expand=1"
           {
             echo "### Demo GIF pushed to \`${BRANCH}\`"
             echo
             echo "Rendered from \`assets/demo.tape\` at ${GITHUB_SHA} (\`${GITHUB_REF_NAME}\`)."
-            if [ "$GITHUB_REF_NAME" != main ]; then
-              echo "The branch builds on \`${GITHUB_REF_NAME}\`: merge that first."
-            fi
             echo
-            echo "Open the pull request: ${url}"
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$GITHUB_REF_NAME" != main ]; then
+            url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?expand=1"
+            echo "It builds on \`${GITHUB_REF_NAME}\`: merge that first, then open the pull request: ${url}" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json url --jq '.[0].url // empty')"
+          if [ -z "$pr" ]; then
+            run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            body="$(printf '%s\n\n%s\n' \
+              "Rendered from \`assets/demo.tape\` at ${GITHUB_SHA} by ${run_url}." \
+              "It changes the GIF alone, so no CI runs on it (\`paths-ignore\` in \`lint.yml\`): look at the GIF, then squash-merge it.")"
+            pr="$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+              --title "chore(demo): regenerate the demo GIF" --body "$body")"
+          fi
+          echo "Pull request: ${pr}" >> "$GITHUB_STEP_SUMMARY"

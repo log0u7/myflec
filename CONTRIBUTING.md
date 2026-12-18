@@ -98,13 +98,16 @@ tag goes on the commit that the merge creates.
 
 The demo workflow (`.github/workflows/demo.yml`) never pushes to `main`,
 so it never races with a release. When `assets/demo.tape` changes on
-`main`, or when run by hand (`gh workflow run demo.yml --ref <branch>`
-renders that branch's tape), it force-pushes the new GIF to the branch
-`chore/demo-gif`, and its job summary links the pull request to open:
-GITHUB_TOKEN may not open one here. It changes the GIF alone, so it runs
-no CI (`paths-ignore` in `lint.yml`): otherwise each new push of the
-workflow to it, made with GITHUB_TOKEN, would wait for your approval
-("Approve workflows to run"). Look at the GIF, then squash-merge it.
+`main`, it force-pushes the new GIF to the branch `chore/demo-gif` and
+opens the pull request, or updates the one already open. That pull
+request changes the GIF alone, so no CI runs on it (`paths-ignore` in
+`lint.yml`): look at the GIF, then squash-merge it. A run by hand
+(`gh workflow run demo.yml --ref <branch>`) renders that branch's tape;
+on a branch other than `main` its GIF builds on that branch, so it opens
+no pull request and its job summary links the comparison. Opening pull
+requests needs the repository setting "Allow GitHub Actions to create
+and approve pull requests" (Settings, Actions, General); the default
+workflow permissions stay read-only.
 
 ## Testing Your Changes
 
