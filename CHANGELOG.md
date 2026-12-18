@@ -37,6 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explains the fix; README gains a Requirements section
 - `.ssh/config.d/work`: the `app.internal.lab` (ProxyJump), `socks5` and
   `tunnel-app` examples SSH.md documents
+- `bun.bash`: Bun completion (cached, and bash's script even when the
+  login shell is zsh or fish) and aliases: `bin` (install), `ba`, `bad`
+  (add, `-d`), `brm` (remove), `brun` (run), `bx` (bunx), `bt` (test).
+  `bi` stays bundle install and `br` is a real command (bottlerocket).
+  A bun from the official installer (`~/.bun/bin`) is put on `PATH` when
+  the installer's own lines in `~/.bashrc` come after MyFlec
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
   CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
   linted; the actionlint download is checked against its SHA256

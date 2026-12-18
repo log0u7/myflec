@@ -467,6 +467,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Git diff with colors | `git diff` | delta |
 | Read Markdown | `md README.md` | glow |
 | Query Markdown / YAML / JSON | `mdq`, `yq`, `jq` | mdq, yq, jq |
+| JavaScript packages | `bin`, `ba zod`, `brun dev`, `bx` | bun |
 | Containers | `ctop`, `lazydocker`, `dive` | docker or podman |
 | Forges | `gh`, `glab` | GitHub / GitLab CLI |
 | Short man pages | `tldr tar` | tldr |
@@ -561,6 +562,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `glow`, `mdq`, `yq`, `jq`, `sherlock`, `ctop`, `dive`, `lazydocker` | Zero-install tools: the native binary, else a Docker or Podman container |
 | `docker.bash` | Docker env and aliases (`d`, `dps`, `dco`...) |
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
+| `bun.bash` | Bun completion and aliases: `bin` (install), `ba`, `bad` (add, `-d`), `brm` (remove), `brun` (run), `bx` (bunx), `bt` (test); the official installer's `~/.bun/bin` joins `PATH` when bun is not on it |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
 | `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`): `fSshKeygen <email>` generates an Ed25519 key, `fSshKeygen --rsa <email>` adds an RSA 4096 one; an existing key is never overwritten |
 | `vim.bash`, `byobu.bash`, `opencode.bash` | Editor, multiplexer, AI agent env |
