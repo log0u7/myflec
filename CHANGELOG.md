@@ -68,6 +68,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that directory if a deploy created it
 - `myflec deploy` without rsync, or with any failed dry run, said "nothing
   to deploy", exited 0 and recorded the version as installed
+- `myflec deploy` and the installer gave `$HOME`, `~/.config` and
+  `~/.bashrc.d` the permissions of their source copy (`rsync -a`): a 0700
+  temp dir, or 0775 from a clone made under umask 002, which left `$HOME`
+  and `~/.config` readable by every user. They now copy files and times
+  only, and keep the permissions of existing directories. Check yours:
+  `ls -ld ~ ~/.config` (Ubuntu creates `$HOME` as 750)
 - `myflec reload` dropped every alias defined before MyFlec (stock
   `~/.bashrc`, `~/.bash_aliases`, yours)
 - `myflec restore`: the next `myflec backup` could not push (no upstream),

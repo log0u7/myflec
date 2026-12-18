@@ -31,6 +31,20 @@ teardown() {
     done
 }
 
+@test "deploy keeps the permissions of the directories it writes into" {
+    # shellcheck disable=SC1090
+    . "$REPO/.bashrc.d/_myflec.bash"
+    mkdir -p "$HOME/.config" "$HOME/.bashrc.d"
+    chmod 750 "$HOME"
+    chmod 700 "$HOME/.config" "$HOME/.bashrc.d"
+    run fMyflec deploy -C "$REPO" --yes
+    [ "$status" -eq 0 ]
+    [ -f "$HOME/.bashrc.d/loader" ]
+    [ "$(stat -c %a "$HOME")" = 750 ]
+    [ "$(stat -c %a "$HOME/.config")" = 700 ]
+    [ "$(stat -c %a "$HOME/.bashrc.d")" = 700 ]
+}
+
 @test "deploy stops, and records nothing, when the dry run fails" {
     # shellcheck disable=SC1090
     . "$REPO/.bashrc.d/_myflec.bash"
