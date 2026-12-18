@@ -9,6 +9,7 @@
 #   myflec                          -> show help
 #   myflec status [--modules]       -> state summary (--modules: the loaded modules)
 #   myflec reload [--full]          -> re-source modules (--full: the whole loader)
+#   myflec enable|disable <module>... -> load or skip tool modules (kept on disk)
 #   myflec deploy [-C repo] [--yes] -> install into $HOME (dry run, confirm, backup, checks)
 #   myflec update [-C repo] [--yes] -> update ~/.bashrc.d, keeping local changes
 #   (deploy/update fetch MyFlec online by default; -C or MYFLEC_REPO: local clone)
@@ -52,6 +53,10 @@ fMyflec() {
 		--full) _myflec_reload_full "$_dir" ;;
 		*) _myflec_need 0 1 "reload [--full]" ;;
 		esac
+		;;
+	enable | disable)
+		shift
+		_myflec_toggle "$_cmd" "$_dir" "$@"
 		;;
 	deploy)
 		shift
@@ -124,6 +129,9 @@ Usage: myflec <command>
 Modules:
   status [--modules]      State summary; add the loaded modules list
   reload [--full]         Re-source modules (--full: the whole loader)
+  enable <module>...      Load tool modules again (undo disable)
+  disable <module>...     Stop loading tool modules: their files stay, and
+                          update keeps them current (list: ~/.config/myflec/disabled)
 
 Install and update (MyFlec -> $HOME, online by default):
   deploy [-C repo] [--yes]
@@ -258,6 +266,10 @@ _myflec_status() {
 		*) _tools=$((_tools + 1)) ;;
 		esac
 	done < <(_myflec_modules "$_dir")
+	local _disabled=0
+	while IFS= read -r _f; do
+		_disabled=$((_disabled + 1))
+	done < <(_myflec_modules "$_dir" --disabled)
 
 	# version: the installed commit described by the online cache, else by
 	# the local clone (the cache HEAD may be newer than what is installed)
@@ -272,7 +284,10 @@ _myflec_status() {
 	echo "MyFlec ${_version:+$_version }($(_myflec_tilde "$_dir"))"
 	echo ""
 	printf "%-16s%s\n" "update" "$_update"
-	printf "%-16s%s ($(_myflec_plural "$_core" core), $(_myflec_plural "$_tools" tool))\n" "modules" "$((_core + _tools))"
+	local _off_note=""
+	if [ "$_disabled" -gt 0 ]; then _off_note=", $_disabled disabled"; fi
+	printf "%-16s%s (%s, %s%s)\n" "modules" "$((_core + _tools))" \
+		"$(_myflec_plural "$_core" core)" "$(_myflec_plural "$_tools" tool)" "$_off_note"
 	printf "%-16s%s defined\n" "aliases" "$_total_aliases"
 	printf "%-16s%s\n" "agent" "$_agent"
 	printf "%-16s%s\n" "dotfiles" "$_dot_state"
@@ -288,7 +303,103 @@ _myflec_status() {
 			esac
 			printf "%s  %s\n" "$_kind" "${_name#_}"
 		done < <(_myflec_modules "$_dir")
+		while IFS= read -r _f; do
+			printf "tool  %s (disabled)\n" "$(basename "$_f" .bash)"
+		done < <(_myflec_modules "$_dir" --disabled)
 	fi
+}
+
+# myflec enable|disable <module>...: the loader skips the tool modules
+# listed in ${XDG_CONFIG_HOME:-~/.config}/myflec/disabled, one name per
+# line (# comments allowed, see _myflec_disabled_path). Their files stay in
+# ~/.bashrc.d and myflec update keeps them current; core modules (_*.bash)
+# always load. A wrong name changes nothing.
+_myflec_toggle() {
+	local _action="$1" _dir="$2" _m _name _list _line _key
+	shift 2
+	if [ $# -eq 0 ]; then
+		echo "Usage: myflec $_action <module>..." >&2
+		return 1
+	fi
+	local -a _names=() _done=() _skip=()
+	for _m in "$@"; do
+		_name="${_m%.bash}"
+		case "$_name" in
+		"" | */* | _*)
+			echo "myflec $_action: '$_m' is not a tool module (core modules always load)." >&2
+			return 1
+			;;
+		esac
+		if [ -e "$_dir/_$_name.bash" ]; then
+			echo "myflec $_action: $_name is a core module: it always loads." >&2
+			return 1
+		fi
+		if [ ! -e "$_dir/$_name.bash" ]; then
+			echo "myflec $_action: no module '$_name' in $(_myflec_tilde "$_dir")." >&2
+			return 1
+		fi
+		_names+=("$_name")
+	done
+
+	_myflec_disabled_path _list
+	local -A _is_off=()
+	if [ -r "$_list" ]; then
+		while IFS= read -r _line || [ -n "$_line" ]; do
+			_key="${_line%%#*}"
+			_key="${_key//[[:space:]]/}"
+			if [ -n "$_key" ]; then _is_off[$_key]=1; fi
+		done <"$_list"
+	fi
+
+	if [ "$_action" = disable ]; then
+		mkdir -p "${_list%/*}" || return 1
+		# a list edited by hand may lack its final newline
+		if [ -s "$_list" ] && [ -n "$(tail -c 1 "$_list")" ]; then
+			echo >>"$_list" || return 1
+		fi
+		for _name in "${_names[@]}"; do
+			if [ -n "${_is_off[$_name]:-}" ]; then
+				_skip+=("$_name")
+				continue
+			fi
+			printf '%s\n' "$_name" >>"$_list" || return 1
+			_is_off[$_name]=1
+			_done+=("$_name")
+		done
+		if [ ${#_done[@]} -gt 0 ]; then
+			echo "Disabled: ${_done[*]}. New shells skip it; 'myflec reload' drops its aliases here."
+		fi
+		if [ ${#_skip[@]} -gt 0 ]; then echo "Already disabled: ${_skip[*]}."; fi
+		return 0
+	fi
+
+	local -A _to_enable=()
+	for _name in "${_names[@]}"; do
+		if [ -n "${_is_off[$_name]:-}" ]; then
+			_to_enable[$_name]=1
+			_done+=("$_name")
+		else
+			_skip+=("$_name")
+		fi
+	done
+	if [ ${#_done[@]} -gt 0 ]; then
+		# every other line stays, comments included
+		local _tmp
+		_tmp="$(mktemp "$_list.XXXXXX")" || return 1
+		while IFS= read -r _line || [ -n "$_line" ]; do
+			_key="${_line%%#*}"
+			_key="${_key//[[:space:]]/}"
+			if [ -n "$_key" ] && [ -n "${_to_enable[$_key]:-}" ]; then continue; fi
+			printf '%s\n' "$_line"
+		done <"$_list" >"$_tmp" || {
+			rm -f "$_tmp"
+			return 1
+		}
+		mv "$_tmp" "$_list" || return 1
+		echo "Enabled: ${_done[*]}. Run 'myflec reload' to load it in this shell."
+	fi
+	if [ ${#_skip[@]} -gt 0 ]; then echo "Not disabled: ${_skip[*]}."; fi
+	return 0
 }
 # Alias bookkeeping for reload. $1: the alias table ("alias name='value'"
 # lines, as 'alias -p' prints them) taken before the modules ran. The

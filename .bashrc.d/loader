@@ -14,19 +14,44 @@ _myflec_has() {
     command -v "$1" >/dev/null 2>&1
 }
 
+# Where myflec disable lists the tool modules to skip, one name per line
+# (# comments allowed): sets the variable named $1, without a subshell.
+_myflec_disabled_path() {
+    printf -v "$1" '%s' "${XDG_CONFIG_HOME:-$HOME/.config}/myflec/disabled"
+}
+
 # Print module paths in load order: core (_*.bash) then tools, each
-# alphabetical. Single source of truth for the loader, myflec status/reload.
+# alphabetical, minus the tool modules disabled with myflec disable (core
+# modules always load). --all: every module; --disabled: only the disabled
+# tool modules. Single source of truth for the loader, myflec status/reload.
 _myflec_modules() {
-    local _dir="$1" _f
-    for _f in "$_dir"/_*.bash; do
-        [ -r "$_f" ] && printf '%s\n' "$_f"
-    done
+    local _dir="$1" _mode="${2:-}" _f _name _line _list _off=" "
+    _myflec_disabled_path _list
+    if [ "$_mode" != --all ] && [ -r "$_list" ]; then
+        while IFS= read -r _line || [ -n "$_line" ]; do
+            _line="${_line%%#*}"
+            _line="${_line//[[:space:]]/}"
+            [ -n "$_line" ] && _off+="$_line "
+        done <"$_list"
+    fi
+    if [ "$_mode" != --disabled ]; then
+        for _f in "$_dir"/_*.bash; do
+            [ -r "$_f" ] && printf '%s\n' "$_f"
+        done
+    fi
     for _f in "$_dir"/*.bash; do
-        case "${_f##*/}" in
+        _name="${_f##*/}"
+        case "$_name" in
             _*) continue ;;
         esac
-        [ -r "$_f" ] && printf '%s\n' "$_f"
+        [ -r "$_f" ] || continue
+        case "$_off" in
+            *" ${_name%.bash} "*) [ "$_mode" = --disabled ] || continue ;;
+            *) [ "$_mode" != --disabled ] || continue ;;
+        esac
+        printf '%s\n' "$_f"
     done
+    return 0
 }
 
 # Internal loader: source a module and optionally print a debug line
@@ -73,6 +98,12 @@ mapfile -t _myflec_files < <(_myflec_modules "$HOME/.bashrc.d")
 for _myflec_file in "${_myflec_files[@]}"; do
     _myflec_load "$_myflec_file"
 done
+if [ -n "${MYFLEC_DEBUG:-}" ]; then
+    while IFS= read -r _myflec_file; do
+        _myflec_file="${_myflec_file##*/}"
+        echo "- ${_myflec_file%.bash} disabled (myflec enable ${_myflec_file%.bash})"
+    done < <(_myflec_modules "$HOME/.bashrc.d" --disabled)
+fi
 
 if declare -F _myflec_track_aliases >/dev/null; then
     _myflec_track_aliases "$_myflec_aliases_before"

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `myflec enable` and `myflec disable <module>...`: stop loading a tool
+  module without deleting it (`myflec update` puts a deleted module back).
+  The list lives in `~/.config/myflec/disabled`, one name per line; core
+  modules always load. `myflec status` counts the disabled modules,
+  `--modules` lists them, and `MYFLEC_DEBUG=1` names them
 - `MYFLEC_LANG`: the locale `_config.bash` sets (default `fr_FR.UTF-8`,
   only when installed, as before); an empty value keeps the system locale
 - The installer warns when `~/.bashrc` already sources every file of

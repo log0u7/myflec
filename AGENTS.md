@@ -10,7 +10,8 @@ This file is the durable, agent-facing context.
   - Core modules are prefixed with `_` and load first, alphabetically.
   - Tool modules load next, alphabetically.
   - `_myflec.bash` provides the `myflec` command, the single user-facing
-    entry point: `status`, `reload [--full]`, `deploy`, `update`, and the backup
+    entry point: `status`, `reload [--full]`, `enable|disable <module>...`,
+    `deploy`, `update`, and the backup
     commands `init`, `add`, `rm`, `submodule [add|update]`, `backup`, `restore`, `sync`, `changes`,
     `files`, `remote [add|rm]`, plus `keys-backup` and `keys-restore`
     (`_keysbackup.bash`, age-encrypted archive of `~/.ssh`).
@@ -56,6 +57,10 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
 ## Do not break
 
 - The loader (`.bashrc.d/loader`) and its core-then-tools alphabetical ordering.
+- `_myflec_modules` (loader) is the single module list: it leaves out the
+  tool modules named in `${XDG_CONFIG_HOME:-~/.config}/myflec/disabled`
+  (`myflec disable`). Core modules always load, and `update` keeps a
+  disabled module's file current (`tests/modules.bats`).
 - The loader puts `~/bin` and `~/.local/bin` on PATH before the modules: a
   login shell runs `~/.bashrc` before `~/.profile` adds them
   (`tests/login-shell.bats`).

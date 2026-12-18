@@ -153,6 +153,8 @@ left untouched.
 | `myflec status` | State summary: update, modules, aliases, agent, dotfiles, keysbackup |
 | `myflec status --modules` | The same summary, plus the loaded modules list |
 | `myflec reload [--full]` | Re-source modules in the current shell (`--full`: the whole loader) |
+| `myflec enable <module>...` | Load tool modules again (undo `disable`) |
+| `myflec disable <module>...` | Stop loading tool modules: their files stay, and `update` keeps them current |
 | `myflec deploy [-C repo] [--yes]` | Install everything into `$HOME` (dry run, confirm, backup, checks) |
 | `myflec update [-C repo] [--yes]` | Update `~/.bashrc.d`, keeping your changes |
 | `myflec init <url> [<url>...]` | Create the backup repo, extra URLs become push targets |
@@ -516,6 +518,14 @@ order, then starts Starship. It first puts `~/.local/bin` and `~/bin` on
 `PATH` when they exist: in a login shell (SSH, `bash -l`), the stock
 `~/.profile` adds them only after running `~/.bashrc`, and the modules would
 miss the tools installed there, mise included.
+
+To turn a tool module off, run `myflec disable docker opencode` rather than
+deleting its file (`myflec update` would put it back). The loader skips the
+modules named in `~/.config/myflec/disabled`, one per line (`#` comments
+allowed): back that file up with your dotfiles to share the choice between
+machines. `myflec enable docker` loads one again. Core modules always load.
+`myflec status` counts the disabled modules, `myflec status --modules`
+lists them, and `MYFLEC_DEBUG=1` names them at startup.
 
 | Module | Role |
 |---|---|
