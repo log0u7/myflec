@@ -128,6 +128,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `~/.local/bin` and `~/bin`, mise included, and fell back: the stock
   Debian/Ubuntu `~/.profile` runs `~/.bashrc` before it adds those
   directories. The loader now puts them on `PATH` first
+- In a shell with `set -u` (nounset), loading stopped at the first unset
+  variable (the debug switch, byobu's), and third-party init code (atuin)
+  could stop it too. MyFlec's own code is now nounset-safe, and modules
+  load with nounset off, the user's setting restored after
 - A preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
 - nodejs: `NPM_CONFIG_PREFIX=~/.npm-global` was forced even when mise
   manages Node, so `npm install -g` left the mise Node, and

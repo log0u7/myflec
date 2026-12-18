@@ -33,7 +33,7 @@ _myflec_modules() {
 _myflec_load() {
     local _f="$1"
     source "$_f"
-    if [ -n "$MYFLEC_DEBUG" ]; then
+    if [ -n "${MYFLEC_DEBUG:-}" ]; then
         local _name
         _name="$(basename "$_f" .bash)"
         _name="${_name#_}"
@@ -61,6 +61,14 @@ unset _myflec_dir
 # refreshes the aliases the modules define (_myflec_track_aliases).
 _myflec_aliases_before="$(alias -p)"
 
+# Modules run third-party init code (atuin, starship...) that is not
+# always nounset-safe: load with nounset off, the user's setting comes
+# back at the end.
+case $- in
+*u*) _myflec_nounset=1; set +u ;;
+*) _myflec_nounset= ;;
+esac
+
 mapfile -t _myflec_files < <(_myflec_modules "$HOME/.bashrc.d")
 for _myflec_file in "${_myflec_files[@]}"; do
     _myflec_load "$_myflec_file"
@@ -77,3 +85,8 @@ unset -f _myflec_load
 if _myflec_has starship; then
     eval "$(starship init bash)"
 fi
+
+if [ -n "$_myflec_nounset" ]; then
+    set -u
+fi
+unset _myflec_nounset

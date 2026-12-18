@@ -325,9 +325,13 @@ _myflec_reload() {
 	_myflec_unset_aliases
 	_before="$(alias -p)"
 	mapfile -t _files < <(_myflec_modules "$_dir")
+	# third-party init code is not always nounset-safe (see the loader)
+	local _nounset=""
+	case $- in *u*) _nounset=1; set +u ;; esac
 	for _f in "${_files[@]}"; do
 		source "$_f"
 	done
+	if [ -n "$_nounset" ]; then set -u; fi
 	_myflec_track_aliases "$_before"
 
 	echo "MyFlec reloaded (modules only, hooks preserved)."
