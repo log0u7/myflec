@@ -39,8 +39,8 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   Exception: `.bash_aliases`, sourced before the loader, uses `command -v`.
 - Apply DRY, reuse the shared helpers instead of copying their logic:
   - `setup_tool_path` (`_functions.bash`) for every PATH edit;
-  - `_myflec_docker_fallback <tool> <image>` (`_functions.bash`) for
-    zero-install tools;
+  - `_myflec_docker_fallback <tool> <image> [--socket] [--config <dir>]`
+    (`_functions.bash`) for zero-install tools;
   - `_myflec_completion <tool> <args>` (`_functions.bash`) for every
     completion script a tool prints (cached, never run at each start);
   - `_myflec_modules` (loader) for module order;
@@ -48,12 +48,21 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   Apply KISS and YAGNI: one module = one responsibility.
 - No emoji in source files. Never commit secrets, private keys, or real host
   configs; use clearly generic placeholders.
-- Docker-run modules (zero-install tools): `_myflec_docker_fallback`
-  (native binary first, else `docker run --rm` with `$PWD` on `/work`).
-  Any container that writes host files runs as the caller
-  (`--user "$(id -u):$(id -g)"`); one that also needs the docker socket
-  adds `--group-add "$(stat -c %g /var/run/docker.sock)"`. Persistent
-  tool state goes under `${XDG_CONFIG_HOME:-$HOME/.config}/<tool>`.
+- Container-run modules (zero-install tools): `_myflec_docker_fallback`
+  (native binary first, else `<engine> run --rm` with `$PWD` on `/work`).
+  Engine: docker when installed, else podman; `MYFLEC_CONTAINER_ENGINE`
+  (`docker` or `podman`) forces one, and no other. Images are fully
+  qualified (`docker.io/...`): podman never prompts for a registry. Any
+  container that writes host files runs as the caller: docker
+  `--user "$(id -u):$(id -g)"`, podman `--userns=keep-id` (with
+  `--security-opt label=disable`: SELinux would block the mounts). A tool
+  that drives the engine (`--socket`: ctop, dive, lazydocker) gets its API
+  socket on `/var/run/docker.sock` instead of `$PWD`: docker's, through
+  `--group-add "$(stat -c %g /var/run/docker.sock)"` when it runs as the
+  caller, or the user's podman socket
+  (`$XDG_RUNTIME_DIR/podman/podman.sock`), checked at each run with a
+  hint (`systemctl --user enable --now podman.socket`). Persistent tool
+  state (`--config <dir>`) goes under `${XDG_CONFIG_HOME:-$HOME/.config}/<tool>`.
   Pin major version tags when available (e.g. `:4`, `:v2`, `:1`).
 
 ## Do not break
@@ -86,6 +95,9 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   mechanism (bash-preexec or ble.sh), not PROMPT_COMMAND directly. Do not
   conflate the two hook systems.
 - fzf Ctrl-R vs atuin Ctrl-R: atuin takes over if both present (last wins).
+- `docker.bash` (Docker env and `d*` aliases) stays guarded by docker; the
+  zero-install tools have their own modules and run on docker or podman.
+  The docker commands they run stay as they were (`tests/podman.bats`).
 - `assets/`, `tests/`, `mise.toml` and `CHANGELOG.md` are repo-only:
   whitelisted in `.gitignore` but excluded from rsync deployment
   (`myflec.exclude.lst`). A deployed `~/mise.toml` would apply to every
@@ -200,12 +212,12 @@ agents and humans:
 
 ## Modern tooling policy
 
-- **Docker-run (zero-install)**: usable at first command via Docker, through
-  `_myflec_docker_fallback`. Mount `$PWD` for file access. Limited to CWD.
-  Ex: glow, yq, jq, mdq, ctop, lazydocker, dive, sherlock.
+- **Container-run (zero-install)**: usable at first command via Docker or
+  Podman, through `_myflec_docker_fallback`. Mount `$PWD` for file access.
+  Limited to CWD. Ex: glow, yq, jq, mdq, ctop, lazydocker, dive, sherlock.
 - **Native (recommended)**: installed via mise. Guard: `_myflec_has <tool>`.
   Ex: bat, ripgrep, fd, fzf, zoxide, lazygit, gh, glab, delta, atuin, direnv.
-- **Native (obligatory)**: impossible in Docker (hooks, shims).
+- **Native (obligatory)**: impossible in a container (hooks, shims).
   Ex: fzf (`eval "$(fzf --bash)"`), zoxide, direnv, atuin.
 
 ## Validation commands
