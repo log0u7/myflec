@@ -71,6 +71,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that directory if a deploy created it
 - `myflec deploy` without rsync, or with any failed dry run, said "nothing
   to deploy", exited 0 and recorded the version as installed
+- `myflec deploy` and the installer gave `$HOME`, `~/.config` and
+  `~/.bashrc.d` the permissions of their source copy (`rsync -a`): a 0700
+  temp dir, or 0775 from a clone made under umask 002, which left `$HOME`
+  and `~/.config` readable by every user. They now copy files and times
+  only, and keep the permissions of existing directories. Check yours:
+  `ls -ld ~ ~/.config` (Ubuntu creates `$HOME` as 750)
 - `myflec reload` dropped every alias defined before MyFlec (stock
   `~/.bashrc`, `~/.bash_aliases`, yours)
 - `myflec restore`: the next `myflec backup` could not push (no upstream),
@@ -98,6 +104,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a success, and looked up a bare archive name in `$HOME`
 - bash < 5.2 printed `patsub_replacement: invalid shell option name` at
   every start
+- In a login shell (SSH, `bash -l`), the modules missed the tools of
+  `~/.local/bin` and `~/bin`, mise included, and fell back: the stock
+  Debian/Ubuntu `~/.profile` runs `~/.bashrc` before it adds those
+  directories. The loader now puts them on `PATH` first
 - A preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
 - fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
   without bat
