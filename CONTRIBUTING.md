@@ -67,14 +67,34 @@ This project uses [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH)
 
 ### Release process
 
-1. Ensure `CHANGELOG.md` is up to date: move the `[Unreleased]` entries
-   into a new dated section, leave `[Unreleased]` empty, and add the
-   compare link of the new version at the bottom.
-2. Commit the updated changelog: `chore(release): X.Y.Z`.
-3. Tag the release (annotated): `git tag -a vX.Y.Z -m "Release vX.Y.Z"`
-4. Push the branch and the tag to every forge. The maintainer's `origin`
-   has one push URL per forge (GitHub, GitLab, NotABug):
-   `git push origin main vX.Y.Z`
+`main` only takes squash-merged pull requests (ruleset `protect-main` on
+GitHub, no bypass): the release commit goes through one as well, and the
+tag goes on the commit that the merge creates.
+
+1. On a `chore/release-X.Y.Z` branch, move the `[Unreleased]` entries of
+   `CHANGELOG.md` into a new dated section, leave `[Unreleased]` empty, and
+   update the compare links at the bottom (`[Unreleased]` now starts at
+   `vX.Y.Z`, plus a new `[X.Y.Z]` line).
+2. Open the pull request `chore(release): X.Y.Z`; once CI passes,
+   squash-merge it.
+3. Tag the squash commit (annotated), from an up-to-date `main`:
+
+   ```bash
+   git switch main && git pull --ff-only
+   git tag -a vX.Y.Z -m "Release vX.Y.Z"
+   ```
+
+4. Push `main` and the tag to every forge. GitHub already has `main`, so
+   only the tag lands there, while the GitLab mirror fast-forwards `main`.
+   The maintainer's `origin` has one push URL per forge:
+
+   ```bash
+   git push origin main vX.Y.Z
+   ```
+
+5. Check that each forge has the tag and that GitLab `main` matches GitHub:
+   the installer and `myflec update` fall back to GitLab when GitHub is
+   unreachable.
 
 The demo workflow (`.github/workflows/demo.yml`) only runs on `main`,
 within a concurrency group: pushing a tag never races with the commit of

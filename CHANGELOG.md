@@ -59,6 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SECURITY scope and supported versions, issue and PR templates,
   CONTRIBUTING release steps and checks, AGENTS invariants, SSH.md and
   GIT-IDENTITY.md accuracy, README recovery recipes
+- CONTRIBUTING release process: the release commit goes through a pull
+  request, as `main` only takes squash merges; the tag goes on the merge
+  commit, then the tag and `main` go to every forge, GitLab mirror included
 
 ### Fixed
 
