@@ -255,6 +255,13 @@ myflec backup "update foo"                  # commit and push everywhere
 directory: a file deeper in `$HOME` can be added only once each of its
 parent directories is whitelisted too.
 
+When [gitleaks](https://github.com/gitleaks/gitleaks) is installed,
+`myflec backup` scans the lines it is about to commit and stops if it finds
+a secret (a token in a config file, say): nothing is committed or pushed,
+and the findings are shown redacted. Only added lines are scanned, so
+removing a secret is never blocked. For a false positive, run
+`MYFLEC_NO_SECRET_SCAN=1 myflec backup`.
+
 ### New machine
 
 ```bash

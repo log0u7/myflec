@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `myflec backup` scans for secrets with gitleaks, when installed: a
+  finding in the lines about to be committed stops the backup before the
+  commit, with the findings redacted. Removed lines are not scanned, so
+  deleting a leaked token always goes through; a gitleaks failure only
+  warns, and `MYFLEC_NO_SECRET_SCAN=1` skips the scan
 - `myflec enable` and `myflec disable <module>...`: stop loading a tool
   module without deleting it (`myflec update` puts a deleted module back).
   The list lives in `~/.config/myflec/disabled`, one name per line; core
