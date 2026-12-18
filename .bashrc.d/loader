@@ -95,8 +95,14 @@ case $- in
 esac
 
 mapfile -t _myflec_files < <(_myflec_modules "$HOME/.bashrc.d")
+# The core modules, then ble.sh (blesh.bash, when enabled), then the other
+# tool modules: those that bind keys or hook into preexec (atuin, fzf)
+# need the line editor in place.
 for _myflec_file in "${_myflec_files[@]}"; do
-    _myflec_load "$_myflec_file"
+    case "${_myflec_file##*/}" in _* | blesh.bash) _myflec_load "$_myflec_file" ;; esac
+done
+for _myflec_file in "${_myflec_files[@]}"; do
+    case "${_myflec_file##*/}" in _* | blesh.bash) ;; *) _myflec_load "$_myflec_file" ;; esac
 done
 if [ -n "${MYFLEC_DEBUG:-}" ]; then
     while IFS= read -r _myflec_file; do

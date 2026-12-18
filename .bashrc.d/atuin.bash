@@ -10,7 +10,8 @@
 #   curl https://raw.githubusercontent.com/rcaloras/bash-preexec/master/bash-preexec.sh \
 #     -o ~/.bash-preexec.sh
 #
-# Internals: ble.sh (BLE_VERSION) or an already loaded bash-preexec
+# Internals: ble.sh (BLE_VERSION; blesh.bash loads it before this module,
+# so atuin's init uses its hooks) or an already loaded bash-preexec
 # (bash_preexec_imported, or __bp_imported for older releases) is the
 # preexec provider, detected the way atuin does; otherwise bash-preexec is
 # sourced when found, before `atuin init bash`. bash-preexec is never
