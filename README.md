@@ -528,6 +528,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Containers | `ctop`, `lazydocker`, `dive` | docker or podman |
 | Forges | `gh`, `glab` | GitHub / GitLab CLI |
 | Short man pages | `tldr tar` | tldr |
+| Enter a flake's dev shell | `nxd`, `nfu` (update) | nix |
 | Per-directory env | automatic on `cd` | direnv, mise, fnox |
 
 ### Install
@@ -615,6 +616,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `_myflec.bash` | The `myflec` command |
 | `_shopts.bash` | Bash `shopt` options |
 | `mise.bash`, `fnox.bash` | Activation, hooks, aliases, completion |
+| `nix.bash` | Nix flakes aliases: `nxd` (develop), `nxb` (build), `nxr` (run), `nxs` (shell), `nfu` (flake update); the completion Nix ships, if bash-completion has not loaded it. With nix-direnv, `use flake` in an `.envrc` enters the dev shell on `cd` (`direnv.bash` hooks direnv) |
 | `bat`, `ripgrep`, `fzf` (with fd), `zoxide`, `direnv`, `atuin`, `lazygit`, `delta`, `tldr`, `lsd` | Modern CLI integration |
 | `glow`, `mdq`, `yq`, `jq`, `sherlock`, `ctop`, `dive`, `lazydocker` | Zero-install tools: the native binary, else a Docker or Podman container |
 | `docker.bash` | Docker env and aliases (`d`, `dps`, `dco`...) |
