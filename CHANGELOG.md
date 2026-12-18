@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
   CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
   linted; the actionlint download is checked against its SHA256
+- `nix.bash`: aliases for the flakes CLI, `nxd` (develop), `nxb` (build),
+  `nxr` (run), `nxs` (shell), `nfu` (flake update): `nd`, `nb`, `nr` and
+  `ns` are npm's in MyFlec. Nix's own completion is loaded from its
+  profile (`~/.nix-profile`, or the default profile of a multi-user
+  install) when bash-completion, which it needs, has not done it yet
 - bats suite: 86 tests (install.sh, deploy, update end to end, backup
   and restore contracts, reload, keys-backup and its age round trip,
   status, locale, login shells, `set -u`, fnox, atuin, language modules,
