@@ -15,7 +15,7 @@ stages:
       # SHASUMS256.txt: a tampered download fails the job
       version="2026.11.14"
       sha256="6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6"
-      curl -fsSLo /usr/local/bin/mise "https://github.com/jdx/mise/releases/download/v${version}/mise-v${version}-linux-x64"
+      curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o /usr/local/bin/mise "https://github.com/jdx/mise/releases/download/v${version}/mise-v${version}-linux-x64"
       echo "${sha256}  /usr/local/bin/mise" | sha256sum -c -
       chmod +x /usr/local/bin/mise
     - mise install

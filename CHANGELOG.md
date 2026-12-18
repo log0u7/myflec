@@ -49,11 +49,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `~/.local/state/myflec-backup/<date>-uninstall/`. Your backup repo,
   `~/.ssh`, `~/.gitconfig*`, `~/.bash_aliases` and `~/.config` are never
   touched
+- `kubernetes.bash`: kubectl, helm and kustomize completion (cached); `k`
+  for kubectl, completed like it; kubectl aliases from the oh-my-zsh
+  plugin (`kg`, `kd`, `kaf`, `kapk`, `kdel`, `kl`, `klf`, `keti`, `kpf`,
+  `kgp`, `kgd`, `kgs`, `kge`) and `hin`, `hup`, `hun` for helm. `kctx` and
+  `kns` list and switch the context and the namespace: kubectx and kubens
+  when installed, else `kubectl config`, with Tab completion of the names
+  (EKS ARNs included)
 - `MYFLEC_LANG`: the locale `_config.bash` sets (default `fr_FR.UTF-8`,
   only when installed, as before); an empty value keeps the system locale
+- `terraform.bash`: terraform, tofu and terragrunt completion (each binary
+  completes its own command line, as `-install-autocomplete` sets up,
+  without editing `~/.bashrc`); the oh-my-zsh plugin aliases for init,
+  plan, apply, fmt, validate and output: `tfi`, `tfp`, `tfa`, `tff`,
+  `tfv`, `tfo`, then `tti`, `ttp`, `tta`, `ttf`, `ttval`, `tto` for tofu
+  and `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt. No `tf`, `tt` or
+  `tg`: TinyFugue, Treetop and TopGit ship those commands
 - The installer warns when `~/.bashrc` already sources every file of
   `~/.bashrc.d` (stock Fedora and RHEL loop), and README Troubleshooting
   explains the fix; README gains a Requirements section
+- `ruby.bash`: the oh-my-zsh ruby and bundler plugin aliases, `gein`,
+  `geun`, `geli` for gem and `be` (bundle exec), `bi`, `bu`, `bout` for
+  bundler. No GEM_HOME (mise or the distribution owns the gem paths), no
+  completion (gem and bundle print none), no Rails aliases (rails has
+  its own short commands, and `rc`, `rs`, `rt`, `rr` are real commands)
 - `.ssh/config.d/work`: the `app.internal.lab` (ProxyJump), `socks5` and
   `tunnel-app` examples SSH.md documents
 - `bun.bash`: Bun completion (cached, and bash's script even when the
@@ -65,6 +84,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
   CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
   linted; the actionlint download is checked against its SHA256
+- `nix.bash`: aliases for the flakes CLI, `nxd` (develop), `nxb` (build),
+  `nxr` (run), `nxs` (shell), `nfu` (flake update): `nd`, `nb`, `nr` and
+  `ns` are npm's in MyFlec. Nix's own completion is loaded from its
+  profile (`~/.nix-profile`, or the default profile of a multi-user
+  install) when bash-completion, which it needs, has not done it yet
 - bats suite: 86 tests (install.sh, deploy, update end to end, backup
   and restore contracts, reload, keys-backup and its age round trip,
   status, locale, login shells, `set -u`, fnox, atuin, language modules,
@@ -172,6 +196,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- CI: the tool downloads (gitleaks, actionlint, mise on GitLab, the demo's
+  bash-preexec and font) retry on network errors: a runner that briefly
+  could not reach github.com failed the gitleaks job with no finding
+- `myflec keys-backup` run from a subdirectory of `$HOME` sealed the
+  archive but could not stage it (`git add` read its path from the current
+  directory), so nothing was committed or pushed; from `~` it worked
 - `myflec update` counts a module version that a merge commit made (two
   changes to one file, merged) as shipped: with a local clone holding
   merges, it kept such an untouched module as yours, with a
