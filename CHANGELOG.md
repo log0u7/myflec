@@ -190,6 +190,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: the tool downloads (gitleaks, actionlint, mise on GitLab, the demo's
   bash-preexec and font) retry on network errors: a runner that briefly
   could not reach github.com failed the gitleaks job with no finding
+- `myflec keys-backup` run from a subdirectory of `$HOME` sealed the
+  archive but could not stage it (`git add` read its path from the current
+  directory), so nothing was committed or pushed; from `~` it worked
+- `myflec update` counts a module version that a merge commit made (two
+  changes to one file, merged) as shipped: with a local clone holding
+  merges, it kept such an untouched module as yours, with a
+  `.myflec-new` next to it
 - GitLab CI: the shellcheck job stopped after the syntax check (`exit`
   ends the job's shell), so shellcheck and the smoke tests never ran there
 - Demo workflow: the regenerated GIF could not reach `main` since `main`

@@ -48,6 +48,27 @@ shipped_with_pipefail() {
     [ "$status" -eq 1 ]
 }
 
+@test "update: a version that a merge commit made is a shipped version" {
+    # two branches change other lines of a module, a merge combines them:
+    # git log --raw shows no diff for a merge, -m does
+    local _repo="$TEST_SANDBOX/repo"
+    git init -q -b main "$_repo"
+    mkdir "$_repo/.bashrc.d"
+    printf '%s\n' one two three four five >"$_repo/.bashrc.d/x.bash"
+    git -C "$_repo" add -A
+    git -C "$_repo" commit -qm base
+    git -C "$_repo" checkout -qb side
+    sed -i 's/^one$/ONE/' "$_repo/.bashrc.d/x.bash"
+    git -C "$_repo" commit -qam side
+    git -C "$_repo" checkout -q main
+    sed -i 's/^five$/FIVE/' "$_repo/.bashrc.d/x.bash"
+    git -C "$_repo" commit -qam main
+    git -C "$_repo" merge -q --no-edit side
+    [ "$(tr '\n' ' ' <"$_repo/.bashrc.d/x.bash")" = "ONE two three four FIVE " ]
+    run _myflec_shipped .bashrc.d/x.bash "$(git -C "$_repo" hash-object .bashrc.d/x.bash)"
+    [ "$status" -eq 0 ]
+}
+
 # A minimal MyFlec repo (myflec.exclude.lst and .bashrc.d/) on a sandbox
 # upstream: the maintainer commits in $DEV and pushes to the bare $UPSTREAM,
 # which the user's $CLONE pulls from. v1 ($V1) ships the modules a to d.
