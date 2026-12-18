@@ -172,6 +172,9 @@ left untouched.
 | `myflec keys-restore <archive> [--force]` | Decrypt a keys archive into `$HOME` |
 | `myflec help` | Show help |
 
+`myflec` completes with Tab: subcommands, flags, module names for `enable`
+and `disable`, files for `add` and `rm`, `.age` archives for `keys-restore`.
+
 ### Status output
 
 `myflec status` shows a state summary, one line per concern (labels are

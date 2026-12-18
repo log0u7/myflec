@@ -14,7 +14,9 @@ This file is the durable, agent-facing context.
     `deploy`, `update`, and the backup
     commands `init`, `add`, `rm`, `submodule [add|update]`, `backup`, `restore`, `sync`, `changes`,
     `files`, `remote [add|rm]`, plus `keys-backup` and `keys-restore`
-    (`_keysbackup.bash`, age-encrypted archive of `~/.ssh`).
+    (`_keysbackup.bash`, age-encrypted archive of `~/.ssh`). Its bash
+    completion (`_myflec_complete`) reads the subcommands from
+    `_myflec_help`: document every new command there (`tests/completion.bats`).
   - The loader is invoked from `~/.bashrc` via the `profile` snippet.
 - `.bash_aliases` : native Debian/Ubuntu mechanism, sourced by the default
   `.bashrc`. Kept on purpose, separate from `.bashrc.d/`. Do not consolidate.
