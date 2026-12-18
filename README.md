@@ -152,6 +152,7 @@ left untouched.
 |---|---|
 | `myflec status` | State summary: update, modules, aliases, agent, dotfiles, keysbackup |
 | `myflec status --modules` | The same summary, plus the loaded modules list |
+| `myflec doctor` | Health check, read-only: hook, version, modules, tools, PATH, identities, backup |
 | `myflec reload [--full]` | Re-source modules in the current shell (`--full`: the whole loader) |
 | `myflec enable <module>...` | Load tool modules again (undo `disable`) |
 | `myflec disable <module>...` | Stop loading tool modules: their files stay, and `update` keeps them current |
@@ -210,6 +211,62 @@ The loaded modules list ships with the summary using
 `myflec reload` keeps shell hooks intact. Use `--full` only after changing
 the loader or `_myflec.bash` itself (hooks may then accumulate, a new shell
 is cleaner).
+
+### Doctor output
+
+`myflec doctor` checks the install and changes nothing. Each line is marked
+`OK`, `WARN` (it works, but needs a look), `FAIL` (it is broken) or `INFO`
+(for your information only):
+
+```text
+MyFlec doctor (~/.bashrc.d)
+
+OK    hook            ~/.bashrc sources the loader
+WARN  version         v1.0.0, 3 change(s) available: myflec update
+OK    modules         the loader and 33 modules pass bash -n
+INFO  disabled        opencode
+OK    tools           26 of 29 optional tools found
+INFO  not installed   gitleaks (dotfiles), keychain (ssh), poetry (python)
+OK    mise            activated
+OK    PATH            ~/.local/bin on PATH
+OK    completions     5 entries cached, none stale
+OK    ssh github.com  ~/.ssh/github.com_perso_ed25519
+OK    ssh gitlab.com  ~/.ssh/gitlab.com_perso_ed25519
+OK    git identity    Jane Doe <jane@example.com>
+OK    dotfiles        origin git@github.com:user/dotfiles.git,
+                      origin git@gitlab.com:user/dotfiles.git
+OK    keysbackup      ready, archives in ~/.local/share/myflec/keys-backup
+
+0 failures, 1 warning.
+```
+
+- `hook`: `~/.bashrc` sources the loader. A warning when it also sources
+  every file of `~/.bashrc.d` (the Fedora and RHEL loop, see
+  [Troubleshooting](#troubleshooting)).
+- `version`: the installed version, and what the last update check found.
+- `modules`: the loader and every module file pass `bash -n` (a broken
+  disabled module is only a warning: it does not load). `disabled` lists
+  the modules `myflec disable` turned off, `merge` the `.myflec-new` files
+  that `update` left next to your changes.
+- `tools`: the optional tools the loaded modules look for. A missing one
+  is no error, its modules just stay idle: `not installed` lists them, each
+  with the modules that would use it.
+- `mise`: activated in this shell (in an interactive shell only).
+- `PATH`: `~/bin` and `~/.local/bin`, when they exist, are on `PATH`.
+- `completions`: stale entries of the completion cache (a tool upgraded,
+  moved or removed since).
+- `ssh github.com`, `ssh gitlab.com`, `git identity`: the checks `deploy`
+  runs at its end. One `IdentityFile` that `ssh -G` resolves exists, and
+  `user.name` and `user.email` are set.
+- `dotfiles`: the backup repo, its remotes and push targets, and the
+  commits that no push carried yet.
+- `keysbackup`: once configured, what `myflec keys-backup` needs (`age`,
+  the backup repo, an archive directory your `~/.gitignore` lets in). A
+  failure when the backup tracks the age private key.
+
+The exit status is 1 when a check fails, 0 otherwise. Without the loader
+hook, new shells have no `myflec` command: load it by hand with
+`. ~/.bashrc.d/loader`, then run `myflec doctor`.
 
 ## Backup and restore
 
@@ -603,13 +660,15 @@ yourself. Details, bastions, tunnels and multiplexing are in
 
 ## Troubleshooting
 
-- **Startup is silent, a module seems missing**: `myflec status`, then
-  `MYFLEC_DEBUG=1 bash -i`.
+- **Startup is silent, a module seems missing**: `myflec doctor`, then
+  `MYFLEC_DEBUG=1 bash -i`. If `myflec` itself is not found, run
+  `. ~/.bashrc.d/loader` first: `myflec doctor` then tells what is wrong.
 - **A completion is stale after a tool upgrade**: the completion scripts
   of npm, gh, glab, mise and fnox are cached in
   `~/.cache/myflec/completions` (running them at every start cost about
-  200 ms) and rebuilt when the tool's binary changes; through a mise shim
-  the path never changes, so `rm -r ~/.cache/myflec/completions`.
+  200 ms) and rebuilt when the tool's binary changes (`myflec doctor`
+  lists the stale ones); through a mise shim the path never changes, so
+  `rm -r ~/.cache/myflec/completions`.
 - **vim fails with `No module named '_contextvars'`**: `PYTHONHOME` points
   to a mise or pyenv tree. `python.bash` unsets it in the shell; for vim,
   add `call setenv('PYTHONHOME', v:null)` to `~/.vim/vimrc`.

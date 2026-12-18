@@ -39,7 +39,7 @@ complete_words() {
 @test "the subcommands come from the help text" {
     local all
     all="$(complete_words myflec "")"
-    for cmd in status reload enable disable deploy update init add rm submodule \
+    for cmd in status doctor reload enable disable deploy update init add rm submodule \
         backup restore sync changes files remote keys-backup keys-restore help; do
         [[ " $all" == *" $cmd "* ]] || {
             echo "missing: $cmd in: $all"
