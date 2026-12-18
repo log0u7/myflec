@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `myflec doctor`: a health check that changes nothing, one line per check
+  marked `OK`, `WARN`, `FAIL` or `INFO`. It checks the loader hook in
+  `~/.bashrc` (and the Fedora/RHEL loop), the installed version against
+  the update check, every module file with `bash -n`, the disabled
+  modules, the `.myflec-new` files to merge, the optional tools of the
+  loaded modules (missing ones as info), mise activation, `~/bin` and
+  `~/.local/bin` on `PATH`, stale completion cache entries, the SSH and git
+  identities, the backup repo's push targets and unpushed commits, and the
+  keys-backup setup (a tracked age private key fails). Exit status 1 on a
+  failure
 - Bash completion for `myflec`: subcommands (read from its help, so a new
   command completes with no change), flags, module names for `enable` and
   `disable`, files for `add` and `rm`, `.age` archives for `keys-restore`
@@ -45,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `myflec deploy` ends with the identity checks of `myflec doctor` (one
+  shared function), in its format: `OK` and `WARN` lines instead of
+  `PASS:` and `WARN:`
 - **Breaking**: `fSshKeygen` (`sshkg`) generates an Ed25519 key only;
   `--rsa` adds the RSA 4096 key, for servers that cannot do Ed25519. An
   existing key is never overwritten; an invalid or missing email fails

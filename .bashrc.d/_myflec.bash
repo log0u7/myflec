@@ -8,6 +8,7 @@
 # Usage:
 #   myflec                          -> show help
 #   myflec status [--modules]       -> state summary (--modules: the loaded modules)
+#   myflec doctor                   -> health check, read-only (status 1 on a failure)
 #   myflec reload [--full]          -> re-source modules (--full: the whole loader)
 #   myflec enable|disable <module>... -> load or skip tool modules (kept on disk)
 #   myflec deploy [-C repo] [--yes] -> install into $HOME (dry run, confirm, backup, checks)
@@ -46,6 +47,10 @@ fMyflec() {
 		"" | --modules) _myflec_status "$_dir" "${2:-}" ;;
 		*) _myflec_need 0 1 "status [--modules]" ;;
 		esac
+		;;
+	doctor)
+		shift
+		_myflec_doctor "$_dir" "$@"
 		;;
 	reload)
 		case "${2:-}" in
@@ -128,6 +133,8 @@ Usage: myflec <command>
 
 Modules:
   status [--modules]      State summary; add the loaded modules list
+  doctor                  Health check, read-only: hook, version, modules,
+                          tools, PATH, identities, backup (status 1 on FAIL)
   reload [--full]         Re-source modules (--full: the whole loader)
   enable <module>...      Load tool modules again (undo disable)
   disable <module>...     Stop loading tool modules: their files stay, and
@@ -199,21 +206,63 @@ _myflec_plural() {
 	fi
 }
 
+# One line of a check report (myflec doctor, the deploy checks):
+# _myflec_check <OK|WARN|FAIL|INFO> <label> <item>... The items are joined
+# with ", " and wrapped between two of them, under the value column. Counts
+# the WARN and FAIL lines in _warn and _fail: the caller declares them local.
+_myflec_check() {
+	local _mark="$1" _label="$2" _line="" _item _width=$((${COLUMNS:-80} - 23))
+	shift 2
+	case "$_mark" in
+	WARN) _warn=$((_warn + 1)) ;;
+	FAIL) _fail=$((_fail + 1)) ;;
+	esac
+	[ "$_width" -lt 40 ] && _width=40
+	for _item in "$@"; do
+		if [ -n "$_line" ] && [ $((${#_line} + ${#_item} + 2)) -gt "$_width" ]; then
+			printf '%-6s%-16s%s,\n' "$_mark" "$_label" "$_line"
+			_mark="" _label="" _line=""
+		fi
+		_line="${_line:+$_line, }$_item"
+	done
+	printf '%-6s%-16s%s\n' "$_mark" "$_label" "$_line"
+}
+
+# The installed MyFlec, for status and doctor. Sets in the caller's scope
+# (declare them local): _base, the installed commit that deploy and update
+# record (empty when unknown); _version, its git describe by the online
+# cache, else by the local clone (the cache HEAD may be newer than what is
+# installed; empty when neither knows it); _pending, the change count of
+# the last update check of that commit (empty when none applies).
+_myflec_installed() {
+	local _state="${XDG_STATE_HOME:-$HOME/.local/state}/myflec" _src _b _h _n
+	_base="" _version="" _pending=""
+	[ -r "$_state/deployed" ] && _base="$(<"$_state/deployed")"
+	[ -n "$_base" ] || return 0
+	if [ -r "$_state/update-check" ]; then
+		read -r _b _h _n <"$_state/update-check" 2>/dev/null || true
+		if [ "${_b:-}" = "$_base" ] && [ "${_n:-}" -ge 0 ] 2>/dev/null; then
+			_pending="$_n"
+		fi
+	fi
+	for _src in "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo" "${MYFLEC_REPO:-}"; do
+		if [ -n "$_src" ] && [ -d "$_src" ]; then
+			_version=$(git -C "$_src" describe --tags "$_base" 2>/dev/null) && break
+		fi
+	done
+	return 0
+}
+
 _myflec_status() {
 	local _dir="$1" _show_modules="${2:-}"
 	local _f _name _kind _core=0 _tools=0
 	local _total_aliases=${#_MYFLEC_ALIASES[@]}
 
 	# update: the installed commit vs the background update check
-	local _state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec"
-	local _base="" _update="up to date"
-	[ -r "$_state_dir/deployed" ] && _base="$(<"$_state_dir/deployed")"
-	if [ -n "$_base" ] && [ -r "$_state_dir/update-check" ]; then
-		local _b _h _n
-		read -r _b _h _n <"$_state_dir/update-check" 2>/dev/null || true
-		if [ "${_b:-}" = "$_base" ] && [ "${_n:-0}" -gt 0 ] 2>/dev/null; then
-			_update="$_n change(s) available, run: myflec update"
-		fi
+	local _base _version _pending _update="up to date"
+	_myflec_installed
+	if [ "${_pending:-0}" -gt 0 ]; then
+		_update="$_pending change(s) available, run: myflec update"
 	fi
 
 	# agent: the cascade resolution (ssh.bash)
@@ -271,16 +320,6 @@ _myflec_status() {
 		_disabled=$((_disabled + 1))
 	done < <(_myflec_modules "$_dir" --disabled)
 
-	# version: the installed commit described by the online cache, else by
-	# the local clone (the cache HEAD may be newer than what is installed)
-	local _version="" _src
-	if [ -n "$_base" ]; then
-		for _src in "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo" "${MYFLEC_REPO:-}"; do
-			if [ -n "$_src" ] && [ -d "$_src" ]; then
-				_version=$(git -C "$_src" describe --tags "$_base" 2>/dev/null) && break
-			fi
-		done
-	fi
 	echo "MyFlec ${_version:+$_version }($(_myflec_tilde "$_dir"))"
 	echo ""
 	printf "%-16s%s\n" "update" "$_update"
@@ -575,6 +614,8 @@ _myflec_deploy() {
 	_stamp="$(date +%F-%H%M%S)"
 	_backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$_stamp"
 	local _stats _count _rc _src="$_repo" _git=0
+	# counted by the identity checks (_myflec_check): informative here
+	local _warn=0 _fail=0
 
 	# Deploy the committed state only: stray files of a working tree
 	# (test artefacts, local tool state) must never reach $HOME.
@@ -610,7 +651,7 @@ _myflec_deploy() {
 	if [ "$_count" -eq 0 ]; then
 		echo "myflec deploy: nothing to deploy."
 		[ "$_git" -eq 1 ] && rm -rf "$_src" && _myflec_record
-		_myflec_deploy_checks
+		_myflec_identity_checks
 		return 0
 	fi
 
@@ -630,32 +671,329 @@ _myflec_deploy() {
 	[ "$_git" -eq 1 ] && _myflec_record
 	echo "myflec deploy: done. Overwritten files backed up in: $_backup_dir"
 
-	_myflec_deploy_checks
+	_myflec_identity_checks
 	return 0
 }
 
-# Informative checks of the identity setup (never fail the deploy)
-_myflec_deploy_checks() {
-	local _forge _ident _ident_ok
+# The identity setup, checked after a deploy (informative, never a failure)
+# and by myflec doctor: the ssh -G of each forge resolves an IdentityFile
+# that exists, and the git identity is set.
+_myflec_identity_checks() {
+	local _forge _ident _found _name _email
 	for _forge in github.com gitlab.com; do
-		_ident_ok=0
+		_found=""
 		# ssh -G lists several identityfile entries (defaults first, paths
 		# possibly starting with a literal ~): pass as soon as ONE exists.
 		while IFS= read -r _ident; do
 			_ident="${_ident/#\~/$HOME}"
-			[ -n "$_ident" ] && [ -f "$_ident" ] && _ident_ok=1 && break
+			if [ -n "$_ident" ] && [ -f "$_ident" ]; then
+				_found="$_ident"
+				break
+			fi
 		done < <(ssh -G "$_forge" 2>/dev/null | sed -n 's/^identityfile //p')
-		if [ "$_ident_ok" -eq 1 ]; then
-			echo "PASS: ssh -G $_forge"
+		if [ -n "$_found" ]; then
+			_myflec_check OK "ssh $_forge" "$(_myflec_tilde "$_found")"
 		else
-			echo "WARN: ssh -G $_forge (no existing IdentityFile)"
+			_myflec_check WARN "ssh $_forge" "no IdentityFile of 'ssh -G $_forge' exists"
 		fi
 	done
-	if [ -n "$(git config --global user.name 2>/dev/null)" ] &&
-		[ -n "$(git config --global user.email 2>/dev/null)" ]; then
-		echo "PASS: git identity $(git config --global user.name) <$(git config --global user.email)>"
+	# git config fails for an unset key: never a failure of the caller
+	_name="$(git config --global user.name 2>/dev/null)" || true
+	_email="$(git config --global user.email 2>/dev/null)" || true
+	if [ -n "$_name" ] && [ -n "$_email" ]; then
+		_myflec_check OK "git identity" "$_name <$_email>"
 	else
-		echo "WARN: git identity missing (user.name/user.email)"
+		_myflec_check WARN "git identity" "user.name or user.email unset (git config --global)"
+	fi
+}
+
+# ---- doctor ---------------------------------------------------------------
+# A health check that never changes anything: one line per check, marked
+# OK, WARN (works, but needs a look) or FAIL (new shells do not load MyFlec,
+# a module is broken, a private key is exposed); INFO lines carry no
+# judgement (an optional tool that is not installed). Status 1 on a FAIL.
+
+_myflec_doctor() {
+	local _dir="$1"
+	shift
+	if [ $# -gt 0 ]; then
+		_myflec_need 0 1 doctor
+		return 1
+	fi
+	# the loader helpers: a shell where MyFlec is loaded
+	if ! declare -F _myflec_modules >/dev/null || ! declare -F _myflec_has >/dev/null; then
+		echo "myflec doctor: MyFlec is not loaded in this shell: . ~/.bashrc.d/loader" >&2
+		return 1
+	fi
+	local _warn=0 _fail=0
+	echo "MyFlec doctor ($(_myflec_tilde "$_dir"))"
+	echo ""
+	_myflec_doctor_hook
+	_myflec_doctor_version
+	_myflec_doctor_modules "$_dir"
+	_myflec_doctor_tools "$_dir"
+	_myflec_doctor_shell
+	_myflec_doctor_completions
+	_myflec_identity_checks
+	_myflec_doctor_dotfiles
+	_myflec_doctor_keys
+	echo ""
+	if [ $((_warn + _fail)) -eq 0 ]; then
+		echo "No problem found."
+	else
+		echo "$(_myflec_plural "$_fail" failure), $(_myflec_plural "$_warn" warning)."
+	fi
+	[ "$_fail" -eq 0 ]
+}
+
+# hook: ~/.bashrc sources the loader (the profile snippet install.sh adds,
+# or a line of yours). The stock loop of Fedora and RHEL over ~/.bashrc.d
+# would source every module as well, out of order (install.sh warns too).
+# shellcheck disable=SC2088 # a literal ~ for display
+_myflec_doctor_hook() {
+	local _rc="$HOME/.bashrc"
+	if grep -Eq '^[^#]*bashrc\.d/loader' "$_rc" 2>/dev/null; then
+		_myflec_check OK hook "~/.bashrc sources the loader"
+	else
+		_myflec_check FAIL hook "~/.bashrc does not source the loader" \
+			"new shells skip MyFlec: run install.sh again"
+	fi
+	if grep -q 'bashrc\.d/\*' "$_rc" 2>/dev/null; then
+		_myflec_check WARN hook "~/.bashrc also sources every file of ~/.bashrc.d" \
+			"remove that loop (Fedora, RHEL)"
+	fi
+}
+
+# version: the installed commit, against the last update check
+_myflec_doctor_version() {
+	local _base _version _pending _v
+	_myflec_installed
+	if [ -z "$_base" ]; then
+		_myflec_check WARN version "unknown: no deploy or update recorded it" \
+			"myflec update records it"
+		return 0
+	fi
+	_v="${_version:-${_base:0:7}}"
+	if [ "${_pending:-0}" -gt 0 ]; then
+		_myflec_check WARN version "$_v, $_pending change(s) available: myflec update"
+	elif [ -n "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ]; then
+		_myflec_check OK version "$_v (update check off)"
+	elif [ -n "$_pending" ]; then
+		_myflec_check OK version "$_v, up to date"
+	else
+		_myflec_check OK version "$_v (not checked yet)"
+	fi
+}
+
+# modules: the loader and every module file pass bash -n (a broken
+# disabled module does not load: a warning, it breaks on myflec enable);
+# the disabled modules (info); the .myflec-new files that update left
+_myflec_doctor_modules() {
+	local _dir="$1" _f _n=0
+	local -a _bad=() _bad_off=() _off=() _new=()
+	local -A _is_off=()
+	if [ ! -r "$_dir/loader" ]; then
+		_myflec_check FAIL modules "no loader in $(_myflec_tilde "$_dir"): myflec update"
+	elif ! "${BASH:-bash}" -n "$_dir/loader" 2>/dev/null; then
+		_bad+=(loader)
+	fi
+	while IFS= read -r _f; do
+		_is_off[$_f]=1
+		_f="${_f##*/}"
+		_off+=("${_f%.bash}")
+	done < <(_myflec_modules "$_dir" --disabled)
+	while IFS= read -r _f; do
+		_n=$((_n + 1))
+		"${BASH:-bash}" -n "$_f" 2>/dev/null && continue
+		if [ -n "${_is_off[$_f]:-}" ]; then
+			_bad_off+=("${_f##*/}")
+		else
+			_bad+=("${_f##*/}")
+		fi
+	done < <(_myflec_modules "$_dir" --all)
+	if [ ${#_bad[@]} -gt 0 ]; then
+		_myflec_check FAIL modules "syntax error in ${_bad[*]} (see: bash -n <file>)"
+	fi
+	if [ ${#_bad_off[@]} -gt 0 ]; then
+		_myflec_check WARN modules "syntax error in ${_bad_off[*]}, disabled" \
+			"fix it before myflec enable"
+	fi
+	if [ $((${#_bad[@]} + ${#_bad_off[@]})) -eq 0 ] && [ -r "$_dir/loader" ]; then
+		_myflec_check OK modules "the loader and $(_myflec_plural "$_n" module) pass bash -n"
+	fi
+	if [ ${#_off[@]} -gt 0 ]; then
+		_myflec_check INFO disabled "${_off[@]}"
+	fi
+	for _f in "$_dir"/*.myflec-new; do
+		if [ -e "$_f" ]; then _new+=("${_f##*/}"); fi
+	done
+	if [ ${#_new[@]} -gt 0 ]; then
+		_myflec_check WARN merge "update left ${_new[*]}" \
+			"merge each into your version, then delete it"
+	fi
+}
+
+# tools: the optional tools of the loaded modules, as their guards name
+# them (_myflec_has <tool>, _myflec_docker_fallback <tool> <image>, the
+# loader's own included). A missing one is no error: its module idles.
+_myflec_doctor_tools() {
+	local _dir="$1" _f _m _t _found=0
+	local -A _users=()
+	local -a _missing=()
+	while IFS= read -r _f; do
+		_m="${_f##*/}"
+		_m="${_m%.bash}"
+		while IFS= read -r _t; do
+			_users[$_t]="${_users[$_t]:+${_users[$_t]}, }${_m#_}"
+		done < <(grep -v '^[[:space:]]*#' "$_f" 2>/dev/null |
+			grep -oE '_myflec_(has|docker_fallback) +[A-Za-z0-9._+-]+' |
+			sed 's/^[^ ]* *//' | LC_ALL=C sort -u)
+	done < <(
+		printf '%s\n' "$_dir/loader"
+		_myflec_modules "$_dir"
+	)
+	while IFS= read -r _t; do
+		[ -n "$_t" ] || continue
+		if _myflec_has "$_t"; then
+			_found=$((_found + 1))
+		else
+			_missing+=("$_t (${_users[$_t]})")
+		fi
+	done < <(printf '%s\n' "${!_users[@]}" | LC_ALL=C sort)
+	_myflec_check OK tools "$_found of ${#_users[@]} optional tools found"
+	if [ ${#_missing[@]} -gt 0 ]; then
+		_myflec_check INFO "not installed" "${_missing[@]}"
+	fi
+}
+
+# mise: activated in an interactive shell (mise activate, run by mise.bash,
+# defines a mise function); PATH: ~/bin and ~/.local/bin, which the loader
+# adds when they exist. The doctor looks binaries up with type -P: its
+# checks are no module's use of a tool (see _myflec_doctor_tools).
+_myflec_doctor_shell() {
+	if ! type -P mise >/dev/null; then
+		_myflec_check INFO mise "not installed (optional)"
+	elif [[ $- != *i* ]]; then
+		_myflec_check INFO mise "activation not checked: not an interactive shell"
+	elif [ "$(type -t mise)" = function ]; then
+		_myflec_check OK mise "activated"
+	else
+		_myflec_check WARN mise "installed, not activated in this shell: open a new one"
+	fi
+	local _d
+	local -a _on=() _off=()
+	for _d in "$HOME/bin" "$HOME/.local/bin"; do
+		[ -d "$_d" ] || continue
+		case ":$PATH:" in
+		*":$_d:"*) _on+=("$(_myflec_tilde "$_d")") ;;
+		*) _off+=("$(_myflec_tilde "$_d")") ;;
+		esac
+	done
+	if [ ${#_off[@]} -gt 0 ]; then
+		_myflec_check WARN PATH "${_off[*]} not on PATH: open a new shell"
+	elif [ ${#_on[@]} -gt 0 ]; then
+		_myflec_check OK PATH "${_on[*]} on PATH"
+	else
+		_myflec_check OK PATH "no ~/bin or ~/.local/bin to add"
+	fi
+}
+
+# completions: the cache entries that _myflec_completion would rebuild (the
+# tool resolves to another binary, or a newer one), those it never reads
+# again (the tool is gone) and the leftovers of an interrupted run
+_myflec_doctor_completions() {
+	local _cdir="${XDG_CACHE_HOME:-$HOME/.cache}/myflec/completions" _c _t _line _bin _n=0
+	local -a _stale=()
+	for _c in "$_cdir"/*; do
+		[ -f "$_c" ] || continue
+		_n=$((_n + 1))
+		_t="${_c##*/}"
+		case "$_t" in
+		*.bash) _t="${_t%.bash}" ;;
+		*)
+			_stale+=("$_t (leftover)")
+			continue
+			;;
+		esac
+		_line=""
+		IFS= read -r _line <"$_c" || true
+		if ! _bin="$(type -P "$_t")"; then
+			_stale+=("$_t (not installed)")
+		elif [ "$_line" != "# $_bin" ]; then
+			_stale+=("$_t (another binary)")
+		elif [ "$_bin" -nt "$_c" ]; then
+			_stale+=("$_t (newer binary)")
+		fi
+	done
+	if [ ${#_stale[@]} -gt 0 ]; then
+		_stale[0]="stale: ${_stale[0]}"
+		_myflec_check WARN completions "${_stale[@]}" "rebuild: rm -r $(_myflec_tilde "$_cdir")"
+	else
+		_myflec_check OK completions "$(_myflec_plural "$_n" entry entries) cached, none stale"
+	fi
+}
+
+# dotfiles: the backup repo, its remotes and push targets, and the commits
+# that no push carried yet (a backup pushes only when it commits)
+_myflec_doctor_dotfiles() {
+	if ! declare -F _dot_git >/dev/null || [ ! -d "$_DOTFILES_DIR" ]; then
+		_myflec_check INFO dotfiles "no backup repo (optional: myflec init <url>)"
+		return 0
+	fi
+	local _remote _url _ahead
+	local -a _targets=()
+	while IFS= read -r _remote; do
+		while IFS= read -r _url; do
+			_targets+=("$_remote $_url")
+		done < <(_dot_git remote get-url --push --all "$_remote" 2>/dev/null)
+	done < <(_dot_git remote 2>/dev/null)
+	if [ ${#_targets[@]} -eq 0 ]; then
+		_myflec_check WARN dotfiles "no remote: the backup stays on this machine"
+	else
+		_myflec_check OK dotfiles "${_targets[@]}"
+	fi
+	_ahead="$(_dot_git rev-list --count '@{upstream}..HEAD' 2>/dev/null)" || _ahead=0
+	if [ "${_ahead:-0}" -gt 0 ]; then
+		_myflec_check WARN dotfiles "$(_myflec_plural "$_ahead" commit) not pushed: dot push"
+	fi
+}
+
+# keysbackup: once configured (a recipient), what keys-backup needs (age,
+# the backup repo, an archive directory the backup does not ignore), and
+# the age private key out of the backup
+# shellcheck disable=SC2154 # _keysbackup_* set by _keysbackup_load_config
+_myflec_doctor_keys() {
+	declare -F _keysbackup_load_config >/dev/null || return 0
+	_keysbackup_load_config
+	if [ -z "${_keysbackup_recipient:-}" ]; then
+		_myflec_check INFO keysbackup "not configured (optional, see keys-backup.conf.example)"
+		return 0
+	fi
+	local _ok=1 _rel
+	if ! type -P age >/dev/null; then
+		_myflec_check WARN keysbackup "age not installed: keys-backup cannot seal"
+		_ok=0
+	fi
+	if [ ! -d "$_DOTFILES_DIR" ]; then
+		_myflec_check WARN keysbackup "no backup repo to push the archives to: myflec init"
+		_ok=0
+	else
+		_rel="${_keysbackup_dest#"$HOME"/}"
+		if _dot_git check-ignore -q -- ":/$_rel/ssh-keys-00000000.tar.gz.age" 2>/dev/null; then
+			_myflec_check WARN keysbackup "the backup ignores $(_myflec_tilde "$_keysbackup_dest")" \
+				"whitelist it in ~/.gitignore"
+			_ok=0
+		fi
+		_rel="${_keysbackup_identity#"$HOME"/}"
+		if [ "$_rel" != "$_keysbackup_identity" ] &&
+			_dot_git ls-files --error-unmatch -- ":/$_rel" >/dev/null 2>&1; then
+			_myflec_check FAIL keysbackup "the backup tracks your age private key" \
+				"$(_myflec_tilde "$_keysbackup_identity")" "myflec rm it, then make a new key"
+			_ok=0
+		fi
+	fi
+	if [ "$_ok" -eq 1 ]; then
+		_myflec_check OK keysbackup "ready, archives in $(_myflec_tilde "$_keysbackup_dest")"
 	fi
 }
 
