@@ -16,7 +16,7 @@ fi
 alias ni='npm install'
 alias nid='npm install --save-dev'
 alias nig='npm install -g'
-alias nu='npm uninstall'
+alias nun='npm uninstall' # not nu: Nushell
 alias nud='npm uninstall --save-dev'
 alias nug='npm uninstall -g'
 alias nr='npm run'
@@ -44,7 +44,7 @@ alias ys='yarn start'
 alias yt='yarn test'
 alias yb='yarn build'
 alias yd='yarn dev'
-alias yo='yarn outdated'
+alias yout='yarn outdated' # not yo: Yeoman
 alias yup='yarn upgrade'
 # pnpm aliases
 alias pi='pnpm install'

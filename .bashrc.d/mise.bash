@@ -12,7 +12,7 @@ if _myflec_has mise; then
     alias mir='mise run'
     alias mil='mise list'
     alias mig='mise use -g'
-    alias mix='mise exec --'
+    alias miex='mise exec --' # not mix: Elixir's build tool
     alias mie='mise env'
     alias mit='mise tasks'
     alias miv='mise version'

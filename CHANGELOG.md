@@ -38,6 +38,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
   (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`
   (`rustup component add`)
+- **Breaking**: more names that hid real commands are renamed: `dc` ->
+  `dco` (docker compose; `dc` is the calculator), `pyclean` -> `pycclean`
+  (Debian's `pyclean`), `act` -> `venvact` (activates a venv; nektos/act
+  runs GitHub Actions), `yo` -> `yout` (yarn outdated; Yeoman), `nu` ->
+  `nun` (npm uninstall; Nushell), `crun` -> `crr` (cargo run --release;
+  the OCI runtime of podman), `mix` -> `miex` (mise exec; Elixir's build
+  tool). `ghci` (GHC's REPL) is dropped: `ghrun` runs the same `gh run`
 - **Breaking**: rust: `rustc` and `cargo` are no longer aliased. `rustc`
   forced `--edition 2021` (outdated, and `rustc --edition 2024` failed with
   "given more than once"); `cargo` forced `--color always`, which broke

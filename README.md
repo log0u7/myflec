@@ -465,7 +465,7 @@ required), `lsd`, `most`, and optionally `docker`, `byobu`,
   unpacked by hand on `PATH` yourself. Global npm tools go through mise
   too (`mise use -g npm:<package>`); only a system npm, without mise,
   installs them in `~/.npm-global`. Aliases: `miu` (use), `mii`
-  (install), `mir` (run), `mix` (exec), `mil` (list). Template:
+  (install), `mir` (run), `miex` (exec), `mil` (list). Template:
   [mise.toml.example](mise.toml.example).
 - **fnox** loads secrets (age-encrypted in git, or from a cloud or password
   manager backend) when entering a directory with a `fnox.toml`. Aliases:

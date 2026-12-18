@@ -5,8 +5,7 @@
 if _myflec_has gh; then
     _myflec_completion gh completion -s bash
     alias ghpr='gh pr'
-    alias ghrun='gh run'
-    alias ghci='gh run'
+    alias ghrun='gh run' # no ghci: the Haskell REPL
     alias ghissue='gh issue'
 fi
 
