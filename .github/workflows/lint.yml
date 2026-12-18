@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    # Nothing to lint or test in a pull request that brings the demo GIF
+    # alone (chore/demo-gif, pushed by demo.yml with GITHUB_TOKEN): such a
+    # push to an open pull request leaves its run waiting for approval
+    paths-ignore:
+      - assets/demo.gif
 
 permissions:
   contents: read

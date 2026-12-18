@@ -300,10 +300,11 @@ Examples:
   read-only token. Downloads stay pinned: mise through `jdx/mise-action`
   (commit SHA) at the version of `lint.yml`, vhs through mise,
   bash-preexec and the Hack Nerd Font by release and SHA256; the demo
-  tools take their latest release, checked by mise. A push to an already
-  open `chore/demo-gif` pull request leaves its CI runs waiting for a
-  maintainer's approval (a push made with GITHUB_TOKEN): never approve
-  them on the user's behalf.
+  tools take their latest release, checked by mise. A pull request that
+  changes `assets/demo.gif` alone runs no CI (`paths-ignore` in
+  `lint.yml`): a push made with GITHUB_TOKEN to an open pull request
+  leaves its runs waiting for a maintainer's approval, which only the
+  user gives.
 - `assets/demo.gif` and `assets/demo.tape` are repo-only (excluded from rsync
   deployment via `myflec.exclude.lst`).
 
