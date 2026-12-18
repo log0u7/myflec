@@ -38,6 +38,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
   (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`
   (`rustup component add`)
+- **Breaking**: more names that hid real commands are renamed: `dc` ->
+  `dco` (docker compose; `dc` is the calculator), `pyclean` -> `pycclean`
+  (Debian's `pyclean`), `act` -> `venvact` (activates a venv; nektos/act
+  runs GitHub Actions), `yo` -> `yout` (yarn outdated; Yeoman), `nu` ->
+  `nun` (npm uninstall; Nushell), `crun` -> `crr` (cargo run --release;
+  the OCI runtime of podman), `mix` -> `miex` (mise exec; Elixir's build
+  tool). `ghci` (GHC's REPL) is dropped: `ghrun` runs the same `gh run`
 - **Breaking**: rust: `rustc` and `cargo` are no longer aliased. `rustc`
   forced `--edition 2021` (outdated, and `rustc --edition 2024` failed with
   "given more than once"); `cargo` forced `--color always`, which broke
@@ -70,11 +77,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fnox: completion through `fnox completion`, `fnd` runs `fnox remove`;
   `mig` runs `mise use -g` (`mise global` is deprecated)
 - The python helpers (`venv`, `pyv`, `pyrun`...) call `python3`
+- nodejs: `node-clean` keeps the lockfiles. It deleted `package-lock.json`,
+  `yarn.lock` and `pnpm-lock.yaml` (even without a `package.json`), then
+  ran `npm install`: the dependencies silently moved to new versions. It
+  now removes `node_modules` only, then installs the versions the lockfile
+  pins: `npm ci`, `pnpm install --frozen-lockfile` or
+  `yarn install --frozen-lockfile` (`npm install` without a lockfile).
+  Without a `package.json`, or without that package manager, it deletes
+  nothing and fails. To reset a lockfile, delete it yourself first
 - No emoji in the sources (MYFLEC_DEBUG check mark, starship battery
   glyph); starship comments in English
 - SECURITY scope and supported versions, issue and PR templates,
   CONTRIBUTING release steps and checks, AGENTS invariants, SSH.md and
   GIT-IDENTITY.md accuracy, README recovery recipes
+- README: `mkdir -m 700 ~/.config/age` before `age-keygen`, which fails
+  without it; starship and lsd join the `mise use -g` line; Coexistence
+  says that `ls` is lsd when installed (`lt`: a tree). A typo in
+  `fnox.toml.example`; the `dprune` comment no longer claims that
+  `docker system prune -f` removes volumes
 - CONTRIBUTING release process: the release commit goes through a pull
   request, as `main` only takes squash merges; the tag goes on the merge
   commit, then the tag and `main` go to every forge, GitLab mirror included
@@ -119,8 +139,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after `myflec init` did not push either
 - `myflec remote add` after a restore dropped the primary push target;
   `myflec remote rm` removed every URL matching the given one as a regex
+- The README backup recipe ("First time") did not work: `myflec add`
+  refused `~/.gitignore`, matched by its own `*`, and silently skipped the
+  files of `~/.bashrc.d` (whitelisting a directory does not whitelist its
+  contents), so the first backup held `.gitconfig` alone; `>` also
+  overwrote an existing `~/.gitignore`. The recipe now appends, whitelists
+  `.gitignore` and the directory contents, says to check that
+  `core.excludesFile` is not `~/.gitignore` (its `*` would hide the new
+  files of every repo), and the bats suite runs it as written. Adding a
+  file later ("Every day") and tracking the keys-backup config failed
+  the same way: they now whitelist each parent directory
 - `myflec status`: the dotfiles line always said `clean`, and the version
   could be newer than the installed one
+- `myflec status`: the date of the last keys archive came from the file
+  time, so after a restore every archive looked sealed that day; it now
+  comes from the archive name
+- `myflec update` refused to run over unsaved changes in the backup of
+  `~/.bashrc.d` only from `$HOME` itself, and missed a change staged with
+  `myflec add` but not backed up: from any other directory, or for a
+  staged change, it went on (never overwriting a file it did not ship).
+  It now checks against the last backup, from anywhere
 - `myflec update` in a shell with `pipefail` set: once a module's history
   outgrew a pipe buffer, a version the repo shipped could pass for a local
   change (kept, with a `<file>.myflec-new`) or block the update as unsaved
@@ -153,6 +191,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   first on `PATH`. It is now set only for a system npm, without mise, and
   a preset value wins. With mise: `mise use -g npm:<package>`; move what
   `~/.npm-global` holds there, then delete it
+- python: `venvdel` ran `rm -rf` on whatever it was given: a typo could
+  delete any directory. It now deletes a virtual environment only (a
+  directory with a `pyvenv.cfg`); anything else is kept, with an error
 - fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
   without bat
 - `dip` printed nothing for containers on user-defined networks,

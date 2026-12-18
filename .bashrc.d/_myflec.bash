@@ -228,13 +228,22 @@ _myflec_status() {
 		_keysbackup_load_config
 		# shellcheck disable=SC2154 # _keysbackup_* set by _keysbackup_load_config
 		if [ -n "${_keysbackup_recipient:-}" ]; then
-			local _archives _last
-			# shellcheck disable=SC2012
-			_archives=$(ls "$_keysbackup_dest"/*.age 2>/dev/null | wc -l)
-			# shellcheck disable=SC2012
-			_last=$(ls -t "$_keysbackup_dest"/*.age 2>/dev/null | head -1)
-			if [ -n "$_last" ]; then
-				_kb="$(_myflec_plural "$_archives" archive) (last $(date -r "$_last" +%Y-%m-%d))"
+			# The archives sort by name (ssh-keys-YYYYMMDD.tar.gz.age), and the
+			# date comes from the name: after a restore (a checkout), every
+			# file has the checkout time. The file time is the fallback only.
+			local -a _arch=()
+			local _last _date
+			[ -d "$_keysbackup_dest" ] && _arch=("$_keysbackup_dest"/*.age)
+			if [ -e "${_arch[0]:-}" ]; then
+				_last="${_arch[${#_arch[@]} - 1]}"
+				_date="${_last##*/ssh-keys-}"
+				_date="${_date%%.*}"
+				if [[ $_date =~ ^[0-9]{8}$ ]]; then
+					_date="${_date:0:4}-${_date:4:2}-${_date:6:2}"
+				else
+					_date="$(date -r "$_last" +%Y-%m-%d)"
+				fi
+				_kb="$(_myflec_plural "${#_arch[@]}" archive) (last $_date)"
 			else
 				_kb="ready (no archive yet)"
 			fi
@@ -590,11 +599,16 @@ _myflec_update_list() {
 # Shipped versions (e.g. left by a previous update) need no saving.
 _myflec_update_unsaved() {
 	[ -d "$_DOTFILES_DIR" ] || return 0
-	local _path _out=""
+	local _path _out="" _base=HEAD
+	# Changed since the last backup, staged (myflec add) or not, wherever
+	# update runs from: diff the work tree against HEAD (the empty tree
+	# before the first backup), pathspec anchored at the top ($HOME).
+	_dot_git rev-parse -q --verify HEAD >/dev/null ||
+		_base="$(_dot_git hash-object -t tree /dev/null)"
 	while IFS= read -r _path; do
 		[ -f "$HOME/$_path" ] || continue
 		_myflec_shipped "$_path" "$(git hash-object "$HOME/$_path")" || _out+="${_path#.bashrc.d/} "
-	done < <(_dot_git diff --name-only -- .bashrc.d 2>/dev/null)
+	done < <(_dot_git diff --name-only "$_base" -- ':/.bashrc.d' 2>/dev/null)
 	printf '%s' "${_out% }"
 }
 
@@ -721,7 +735,7 @@ _myflec_update() {
 	_myflec_record
 
 	echo "myflec update: done. Open a new shell (exec bash) to load it."
-	if [ -d "$_DOTFILES_DIR" ] && [ -n "$(_dot_git status --porcelain -- .bashrc.d 2>/dev/null)" ]; then
+	if [ -d "$_DOTFILES_DIR" ] && [ -n "$(_dot_git status --porcelain -- ':/.bashrc.d' 2>/dev/null)" ]; then
 		echo "Your backup tracks ~/.bashrc.d: save this update with myflec backup."
 	fi
 	[ ${#_keep[@]} -gt 0 ] && echo "Merge your changes with the .myflec-new files, then delete them."

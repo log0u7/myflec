@@ -44,3 +44,18 @@ teardown() {
     run fMyflec status
     [[ "$output" == *"~/.dotfiles (3 push targets, dirty)"* ]]
 }
+
+@test "status: keysbackup dates the last archive from its name, not its file time" {
+    # shellcheck disable=SC1090
+    . "$REPO/.bashrc.d/_keysbackup.bash"
+    mkdir -p "$XDG_CONFIG_HOME/myflec"
+    echo 'KEYSBACKUP_RECIPIENT="age1test"' >"$XDG_CONFIG_HOME/myflec/keys-backup.conf"
+    run fMyflec status
+    [[ "$output" == *"ready (no archive yet)"* ]]
+    local dest="$HOME/.local/share/myflec/keys-backup"
+    mkdir -p "$dest"
+    # fresh file times for old archives, as a restore (a checkout) leaves them
+    touch "$dest/ssh-keys-20250315.tar.gz.age" "$dest/ssh-keys-20250102.tar.gz.age"
+    run fMyflec status
+    [[ "$output" == *"2 archives (last 2025-03-15)"* ]]
+}
