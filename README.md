@@ -468,6 +468,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Read Markdown | `md README.md` | glow |
 | Query Markdown / YAML / JSON | `mdq`, `yq`, `jq` | mdq, yq, jq |
 | Containers | `ctop`, `lazydocker`, `dive` | docker or podman |
+| Kubernetes | `kgp`, `kctx prod`, `kns team` | kubectl, kubectx, kubens |
 | Forges | `gh`, `glab` | GitHub / GitLab CLI |
 | Short man pages | `tldr tar` | tldr |
 | Per-directory env | automatic on `cd` | direnv, mise, fnox |
@@ -478,6 +479,7 @@ Native tools, through [mise](https://mise.jdx.dev/):
 
 ```bash
 mise use -g starship lsd bat ripgrep fd fzf zoxide lazygit gh glab delta atuin direnv tlrc uv
+mise use -g kubectl helm kustomize kubectx kubens  # for Kubernetes work
 ```
 
 `glow`, `yq`, `jq`, `mdq`, `ctop`, `lazydocker`, `dive` and `sherlock` need
@@ -560,6 +562,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `bat`, `ripgrep`, `fzf` (with fd), `zoxide`, `direnv`, `atuin`, `lazygit`, `delta`, `tldr`, `lsd` | Modern CLI integration |
 | `glow`, `mdq`, `yq`, `jq`, `sherlock`, `ctop`, `dive`, `lazydocker` | Zero-install tools: the native binary, else a Docker or Podman container |
 | `docker.bash` | Docker env and aliases (`d`, `dps`, `dco`...) |
+| `kubernetes.bash` | kubectl, helm and kustomize completion; `k` (completed like kubectl), short kubectl aliases (`kg`, `kgp`, `kaf`, `kl`, `keti`...) and `hin`, `hup`, `hun` for helm; `kctx` and `kns` switch context and namespace, through kubectx and kubens when installed, else `kubectl config` |
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
 | `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`): `fSshKeygen <email>` generates an Ed25519 key, `fSshKeygen --rsa <email>` adds an RSA 4096 one; an existing key is never overwritten |
@@ -604,7 +607,7 @@ yourself. Details, bastions, tunnels and multiplexing are in
 - **Startup is silent, a module seems missing**: `myflec status`, then
   `MYFLEC_DEBUG=1 bash -i`.
 - **A completion is stale after a tool upgrade**: the completion scripts
-  of npm, gh, glab, mise and fnox are cached in
+  that tools print (npm, gh, glab, mise, fnox, kubectl...) are cached in
   `~/.cache/myflec/completions` (running them at every start cost about
   200 ms) and rebuilt when the tool's binary changes; through a mise shim
   the path never changes, so `rm -r ~/.cache/myflec/completions`.
