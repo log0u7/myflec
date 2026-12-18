@@ -180,6 +180,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `myflec keys-backup` run from a subdirectory of `$HOME` sealed the
+  archive but could not stage it (`git add` read its path from the current
+  directory), so nothing was committed or pushed; from `~` it worked
 - GitLab CI: the shellcheck job stopped after the syntax check (`exit`
   ends the job's shell), so shellcheck and the smoke tests never ran there
 - Demo workflow: the regenerated GIF could not reach `main` since `main`
