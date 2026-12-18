@@ -43,7 +43,7 @@ jobs:
           # bash-preexec 0.7.0, pinned by the SHA256 of the file at that tag
           version="0.7.0"
           sha256="33de4e70ee84981d46e7d8a0e3105f1dd9affc9c4178594446cd96e7ef3b2752"
-          curl -fsSLo bash-preexec.sh "https://raw.githubusercontent.com/rcaloras/bash-preexec/${version}/bash-preexec.sh"
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o bash-preexec.sh "https://raw.githubusercontent.com/rcaloras/bash-preexec/${version}/bash-preexec.sh"
           echo "${sha256}  bash-preexec.sh" | sha256sum -c -
           mv bash-preexec.sh "$HOME/.bash-preexec.sh"
 
@@ -71,7 +71,7 @@ jobs:
           # publishes in SHA-256.txt
           version="3.5.1"
           sha256="cdd389472e10e2261520140ff1b382b4f8a226af5fd0b2735b975d31151d9c3c"
-          curl -fsSLo Hack.tar.xz "https://github.com/ryanoasis/nerd-fonts/releases/download/v${version}/Hack.tar.xz"
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors -o Hack.tar.xz "https://github.com/ryanoasis/nerd-fonts/releases/download/v${version}/Hack.tar.xz"
           echo "${sha256}  Hack.tar.xz" | sha256sum -c -
           mkdir -p ~/.local/share/fonts
           tar -xJf Hack.tar.xz -C ~/.local/share/fonts --wildcards '*.ttf'

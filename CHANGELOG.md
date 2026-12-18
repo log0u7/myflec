@@ -187,6 +187,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- CI: the tool downloads (gitleaks, actionlint, mise on GitLab, the demo's
+  bash-preexec and font) retry on network errors: a runner that briefly
+  could not reach github.com failed the gitleaks job with no finding
 - `myflec keys-backup` run from a subdirectory of `$HOME` sealed the
   archive but could not stage it (`git add` read its path from the current
   directory), so nothing was committed or pushed; from `~` it worked
