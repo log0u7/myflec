@@ -524,7 +524,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Git diff with colors | `git diff` | delta |
 | Read Markdown | `md README.md` | glow |
 | Query Markdown / YAML / JSON | `mdq`, `yq`, `jq` | mdq, yq, jq |
-| Containers | `ctop`, `lazydocker`, `dive` | docker |
+| Containers | `ctop`, `lazydocker`, `dive` | docker or podman |
 | Forges | `gh`, `glab` | GitHub / GitLab CLI |
 | Short man pages | `tldr tar` | tldr |
 | Per-directory env | automatic on `cd` | direnv, mise, fnox |
@@ -538,17 +538,23 @@ mise use -g starship lsd bat ripgrep fd fzf zoxide lazygit gh glab delta atuin d
 ```
 
 `glow`, `yq`, `jq`, `mdq`, `ctop`, `lazydocker`, `dive` and `sherlock` need
-no install: they run through Docker on first use (`glow`, `yq`, `jq` and
-`mdq` only when no native binary is installed).
+no install: without a native binary, they run in a container on first use,
+through Docker, or Podman when Docker is absent.
+`MYFLEC_CONTAINER_ENGINE=docker` (or `podman`) forces the engine; the tools
+are then left out when that engine is missing.
 
 - File tools mount the current directory, so they only see files under
   `$PWD` (pipes work).
 - Containers that write files run as you: what `yq -i` rewrites, the
   results `sherlock` saves in the current directory and the lazydocker
-  config (`~/.config/lazydocker`) belong to you, not to root.
+  config (`~/.config/lazydocker`) belong to you, not to root. Rootless
+  Podman maps you to the same user in the container (`--userns=keep-id`).
+- `ctop`, `lazydocker` and `dive` drive the engine through its API socket.
+  Podman serves one once you enable it, and they tell you so until then:
+  `systemctl --user enable --now podman.socket`.
 
 [starship](https://starship.rs/), the prompt, needs a Nerd Font. Also
-expected: `most`, and optionally `docker`, `byobu`,
+expected: `most`, and optionally `docker` or `podman`, `byobu`,
 [fnox](https://fnox.jdx.dev/).
 
 ### Mise and fnox
@@ -576,6 +582,10 @@ expected: `most`, and optionally `docker`, `byobu`,
   runs the plain one.
 - `GIT_PAGER=delta` is set only when delta is installed.
 - `lgit` (lazygit) and `git lg` (git alias) do not clash.
+- Docker and Podman both installed: Docker runs the zero-install tools,
+  unless `MYFLEC_CONTAINER_ENGINE=podman`. Set it too when `docker` is
+  Podman's emulation (podman-docker), so that Podman gets its own options.
+  The `docker.bash` aliases (`d`, `dps`, `dco`...) need a `docker` command.
 
 ## Modules
 
@@ -605,7 +615,8 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `_shopts.bash` | Bash `shopt` options |
 | `mise.bash`, `fnox.bash` | Activation, hooks, aliases, completion |
 | `bat`, `ripgrep`, `fzf` (with fd), `zoxide`, `direnv`, `atuin`, `lazygit`, `delta`, `tldr`, `lsd` | Modern CLI integration |
-| `glow`, `mdq`, `yq`, `jq`, `docker` | Docker-run tools and Docker aliases |
+| `glow`, `mdq`, `yq`, `jq`, `sherlock`, `ctop`, `dive`, `lazydocker` | Zero-install tools: the native binary, else a Docker or Podman container |
+| `docker.bash` | Docker env and aliases (`d`, `dps`, `dco`...) |
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
 | `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`): `fSshKeygen <email>` generates an Ed25519 key, `fSshKeygen --rsa <email>` adds an RSA 4096 one; an existing key is never overwritten |

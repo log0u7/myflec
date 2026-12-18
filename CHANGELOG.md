@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   identities, the backup repo's push targets and unpushed commits, and the
   keys-backup setup (a tracked age private key fails). Exit status 1 on a
   failure
+- Podman runs the zero-install tools (glow, yq, jq, mdq, sherlock, ctop,
+  dive, lazydocker) when Docker is absent; `MYFLEC_CONTAINER_ENGINE=docker`
+  or `podman` forces the engine. Rootless Podman maps you to the same user
+  in the container (`--userns=keep-id`), so what the tools write stays
+  yours, with SELinux labels off; ctop, dive and lazydocker get your Podman
+  socket on `/var/run/docker.sock`, and say how to enable it
+  (`systemctl --user enable --now podman.socket`) when it is off. Images
+  are fully qualified (`docker.io/...`): Podman never asks for a registry
 - Bash completion for `myflec`: subcommands (read from its help, so a new
   command completes with no change), flags, module names for `enable` and
   `disable`, files for `add` and `rm`, `.age` archives for `keys-restore`
@@ -134,6 +142,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Demo GIF: it now shows MyFlec itself: `myflec status`, a backup
   (`myflec changes`, then `myflec backup` pushing to two remotes) and the
   git identity chosen by the directory
+- ctop, dive, lazydocker and sherlock leave `docker.bash` for their own
+  modules, built on `_myflec_docker_fallback` like glow, yq, jq and mdq: a
+  native binary now wins over the container (the alias hid it). The Docker
+  commands are unchanged; `docker.bash` keeps the Docker env and aliases
 
 ### Removed
 
