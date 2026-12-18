@@ -56,9 +56,15 @@ deact() {
 	fi
 }
 
+# Deletes a virtual environment only: a directory with a pyvenv.cfg (the
+# file venv, virtualenv and uv all write), so that a typo deletes nothing
 venvdel() {
-	if [ -z "$1" ]; then
+	if [ -z "${1:-}" ]; then
 		echo "Usage: venvdel <env_name>"
+		return 1
+	fi
+	if [ ! -f "$1/pyvenv.cfg" ]; then
+		echo "venvdel: '$1' is not a virtual environment (no pyvenv.cfg): nothing deleted" >&2
 		return 1
 	fi
 	rm -rf "$1" && echo "Virtual environment '$1' deleted."

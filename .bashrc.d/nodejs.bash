@@ -57,17 +57,31 @@ alias pt='pnpm test'
 alias pb='pnpm build'
 alias pd='pnpm dev'
 
-# Clean node modules and reinstall
+# Reinstall node_modules from scratch, at the versions the lockfile pins
+# (npm ci, or a frozen pnpm/yarn install). The lockfiles are kept: delete
+# one yourself first to re-resolve the dependencies. Deletes nothing
+# without a package.json, or without the package manager the lockfile needs.
 node-clean() {
-	echo "Cleaning node_modules and lock files..."
-	rm -rf node_modules package-lock.json yarn.lock pnpm-lock.yaml
-	if [ -f "package.json" ]; then
-		echo "Reinstalling dependencies..."
-		npm install
-		echo "Cleanup completed"
-	else
-		echo "No package.json found"
+	local -a install
+	if [ ! -f package.json ]; then
+		echo "node-clean: no package.json in $PWD: nothing deleted" >&2
+		return 1
 	fi
+	if [ -f package-lock.json ]; then
+		install=(npm ci)
+	elif [ -f pnpm-lock.yaml ]; then
+		install=(pnpm install --frozen-lockfile)
+	elif [ -f yarn.lock ]; then
+		install=(yarn install --frozen-lockfile)
+	else
+		install=(npm install)
+	fi
+	if ! _myflec_has "${install[0]}"; then
+		echo "node-clean: ${install[0]} is not installed: nothing deleted" >&2
+		return 1
+	fi
+	echo "Removing node_modules, then: ${install[*]}"
+	rm -rf node_modules && "${install[@]}"
 }
 
 # NVM (Node Version Manager) - fallback when mise is not available
