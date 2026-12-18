@@ -38,7 +38,7 @@ if _myflec_has docker; then
 	alias drmi='docker rmi'                  # Remove an image
 	alias dstart='docker start'              # Start a stopped container
 	alias drestart='docker restart'          # Restart a container
-	alias dprune='docker system prune -f'    # Clean up unused containers, images, networks, volumes
+	alias dprune='docker system prune -f'    # Remove stopped containers, unused networks, dangling images, build cache (keeps volumes)
 
 	# Docker build and run
 	alias dbuild='docker build .'    # Build an image from Dockerfile
@@ -48,7 +48,7 @@ if _myflec_has docker; then
 	alias drunit='docker run -it'    # Run a container interactively
 
 	# Docker Compose
-	alias dc='docker compose'                # Short alias for docker compose
+	alias dco='docker compose'               # Short alias for docker compose (not dc: the calculator)
 	alias dcu='docker compose up -d'         # Start services in detached mode
 	alias dcd='docker compose down'          # Stop and remove containers
 	alias dcrestart='docker compose restart' # Restart all services

@@ -213,13 +213,27 @@ in a private repo distinct from MyFlec.
 
 ### First time
 
+The backup ignores everything in `$HOME` but the paths you whitelist in
+`~/.gitignore`. That file must not be your global ignore file, which every
+repo reads: the `*` below would hide their new files. Check that
+`git config --show-origin core.excludesFile` prints nothing, or another
+file; if it prints `~/.gitignore` (or its full path), move your global
+rules to another file, such as `~/.config/git/ignore` (git's default), and
+update or remove the setting in the file shown.
+
 ```bash
 myflec init git@github.com:user/dotfiles.git
 
-# Whitelist what you want to track
-echo '*' > ~/.gitignore
-echo '!.bashrc.d' >> ~/.gitignore
-echo '!.gitconfig' >> ~/.gitignore
+# Whitelist what you want to track: ignore everything, then re-include
+# .gitignore itself, each file, and each directory with its contents.
+# Appended (>>): an existing ~/.gitignore keeps its lines.
+cat >> ~/.gitignore <<'EOF'
+*
+!.gitignore
+!.gitconfig
+!.bashrc.d/
+!.bashrc.d/**
+EOF
 
 myflec add .gitignore .bashrc.d .gitconfig
 myflec backup "initial commit"
@@ -228,10 +242,16 @@ myflec backup "initial commit"
 ### Every day
 
 ```bash
-myflec changes                  # what changed
-myflec add .config/foo.toml     # track a new file
-myflec backup "update foo"      # commit and push everywhere
+myflec changes                              # what changed
+echo '!.config/' >> ~/.gitignore            # whitelist a new file:
+echo '!.config/foo.toml' >> ~/.gitignore    # each parent dir, then itself
+myflec add .config/foo.toml                 # track it
+myflec backup "update foo"                  # commit and push everywhere
 ```
+
+`*` matches at every depth and git never looks inside an ignored
+directory: a file deeper in `$HOME` can be added only once each of its
+parent directories is whitelisted too.
 
 ### New machine
 
@@ -311,6 +331,7 @@ archive is useless without the age private key, which stays off the repo.
    (password manager or paper):
 
    ```bash
+   mkdir -p -m 700 ~/.config/age
    age-keygen -o ~/.config/age/ssh-keys-backup.key
    ```
 
@@ -322,10 +343,15 @@ archive is useless without the age private key, which stays off the repo.
    $EDITOR ~/.config/myflec/keys-backup.conf
    ```
 
-3. Whitelist the archive directory in your backup `~/.gitignore` (the
-   template shows the exact lines) and track the config itself:
+3. Whitelist the config and the archive directory in your backup
+   `~/.gitignore`, each parent directory included, then track the config:
 
    ```bash
+   printf '%s\n' >> ~/.gitignore \
+       '!.config/' '!.config/myflec/' '!.config/myflec/keys-backup.conf' \
+       '!.local/' '!.local/share/' '!.local/share/myflec/' \
+       '!.local/share/myflec/keys-backup/' \
+       '!.local/share/myflec/keys-backup/*.age'
    myflec add .config/myflec/keys-backup.conf
    ```
 
@@ -439,7 +465,7 @@ it refuses to run while `~/.dotfiles` exists.
 Native tools, through [mise](https://mise.jdx.dev/):
 
 ```bash
-mise use -g bat ripgrep fd fzf zoxide lazygit gh glab delta atuin direnv tlrc uv
+mise use -g starship lsd bat ripgrep fd fzf zoxide lazygit gh glab delta atuin direnv tlrc uv
 ```
 
 `glow`, `yq`, `jq`, `mdq`, `ctop`, `lazydocker`, `dive` and `sherlock` need
@@ -452,8 +478,8 @@ no install: they run through Docker on first use (`glow`, `yq`, `jq` and
   results `sherlock` saves in the current directory and the lazydocker
   config (`~/.config/lazydocker`) belong to you, not to root.
 
-Also expected: [starship](https://starship.rs/) (prompt, Nerd Font
-required), `lsd`, `most`, and optionally `docker`, `byobu`,
+[starship](https://starship.rs/), the prompt, needs a Nerd Font. Also
+expected: `most`, and optionally `docker`, `byobu`,
 [fnox](https://fnox.jdx.dev/).
 
 ### Mise and fnox
@@ -465,7 +491,7 @@ required), `lsd`, `most`, and optionally `docker`, `byobu`,
   unpacked by hand on `PATH` yourself. Global npm tools go through mise
   too (`mise use -g npm:<package>`); only a system npm, without mise,
   installs them in `~/.npm-global`. Aliases: `miu` (use), `mii`
-  (install), `mir` (run), `mix` (exec), `mil` (list). Template:
+  (install), `mir` (run), `miex` (exec), `mil` (list). Template:
   [mise.toml.example](mise.toml.example).
 - **fnox** loads secrets (age-encrypted in git, or from a cloud or password
   manager backend) when entering a directory with a `fnox.toml`. Aliases:
@@ -477,6 +503,8 @@ required), `lsd`, `most`, and optionally `docker`, `byobu`,
 - fzf and atuin both bind Ctrl-R: atuin wins, fzf keeps Ctrl-T and Alt-C.
   Atuin up-arrow needs bash-preexec or ble.sh.
 - `cat` is never overridden: use `catp` for bat.
+- `ls` is lsd when lsd is installed, and `lt` shows a tree: `command ls`
+  runs the plain one.
 - `GIT_PAGER=delta` is set only when delta is installed.
 - `lgit` (lazygit) and `git lg` (git alias) do not clash.
 
