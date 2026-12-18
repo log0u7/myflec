@@ -204,6 +204,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- fzf took Ctrl-R from atuin, whatever the docs said: fzf.bash loads after
+  atuin.bash and fzf's bindings replaced atuin's. With atuin set up,
+  fzf.bash now leaves Ctrl-R alone (an empty `FZF_CTRL_R_COMMAND`, which
+  fzf 0.66+ honours); fzf keeps Ctrl-T and Alt-C
 - The glow and mdq container fallbacks could not start: `charmcli/glow:v3`
   and `yshavit/mdq:v0.10.0` do not exist (glow publishes `v3.1`, mdq
   `0.10.0`, without a v), and mdq's image runs `./mdq`, relative to `/`,
