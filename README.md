@@ -73,7 +73,7 @@ The loader hooks into a Debian-style `~/.bashrc`; on Fedora and RHEL, see
 ### What the installer does
 
 - checks that `git`, `rsync` and `tar` are available;
-- fetches MyFlec (GitHub, then GitLab and NotABug if unreachable);
+- fetches MyFlec (GitHub, then GitLab if unreachable);
 - runs `myflec deploy`: shows a dry run, asks for confirmation, backs up
   every file it overwrites under `~/.local/state/myflec-backup/<date>/`,
   then checks the SSH and git identity setup (warnings only);
@@ -462,7 +462,9 @@ required), `lsd`, `most`, and optionally `docker`, `byobu`,
   installed, NVM and rustup stay off and mise manages Go; otherwise NVM and
   rustup take over transparently, and the distribution's Go gets its
   `go install` directory on `PATH`. MyFlec never sets `GOROOT`: put a Go
-  unpacked by hand on `PATH` yourself. Aliases: `miu` (use), `mii`
+  unpacked by hand on `PATH` yourself. Global npm tools go through mise
+  too (`mise use -g npm:<package>`); only a system npm, without mise,
+  installs them in `~/.npm-global`. Aliases: `miu` (use), `mii`
   (install), `mir` (run), `mix` (exec), `mil` (list). Template:
   [mise.toml.example](mise.toml.example).
 - **fnox** loads secrets (age-encrypted in git, or from a cloud or password
@@ -482,7 +484,10 @@ required), `lsd`, `most`, and optionally `docker`, `byobu`,
 
 The `profile` snippet in `~/.bashrc` sources `.bashrc.d/loader`, which loads
 core modules (`_*.bash`) then tool modules (`*.bash`), each in alphabetical
-order, then starts Starship.
+order, then starts Starship. It first puts `~/.local/bin` and `~/bin` on
+`PATH` when they exist: in a login shell (SSH, `bash -l`), the stock
+`~/.profile` adds them only after running `~/.bashrc`, and the modules would
+miss the tools installed there, mise included.
 
 | Module | Role |
 |---|---|
@@ -561,7 +566,6 @@ History is in [CHANGELOG.md](CHANGELOG.md).
 |---|---|
 | GitHub | https://github.com/log0u7/myflec |
 | GitLab | https://gitlab.com/log0u7/myflec |
-| NotABug | https://notabug.org/log0u7/myflec |
 
 ## License
 

@@ -3,7 +3,13 @@
 # Larger V8 heap for big builds, unless NODE_OPTIONS is already set
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=4096}"
 
-setup_tool_path "NPM_CONFIG_PREFIX" "$HOME/.npm-global" "/bin"
+# npm global packages: with mise, they belong to the mise Node (or better,
+# `mise use -g npm:<package>`: one pinned tool each, whatever the Node).
+# A system npm gets a user prefix, so that npm install -g needs no sudo;
+# a preset NPM_CONFIG_PREFIX wins.
+if ! _myflec_has mise && _myflec_has npm; then
+	setup_tool_path "NPM_CONFIG_PREFIX" "${NPM_CONFIG_PREFIX:-$HOME/.npm-global}" "/bin"
+fi
 [ -d "$HOME/.local/share/pnpm" ] && setup_tool_path "PNPM_HOME" "$HOME/.local/share/pnpm"
 
 # NPM shortcuts

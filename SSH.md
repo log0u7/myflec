@@ -83,7 +83,7 @@ flowchart TD
     INC --> W[".ssh/config.d/work"]
     INC --> P[".ssh/config.d/private"]
     INC --> L[".ssh/config.d/lab"]
-    MAIN --> M1["Host github.com(-work)\nHost gitlab.com(-work)\nHost notabug.org"]
+    MAIN --> M1["Host github.com(-work)\nHost gitlab.com(-work)"]
     F --> F1["Host github.com github.com-work\nHost gitlab.com gitlab.com-work\n(SSH over 443)"]
     W --> W1["Host bastion.company.work\nHost socks5, tunnel-app\nHost *.company.work\nHost *.deploy.lab"]
     P --> P1["Host *.domain.private\nHost git.domain.private"]
@@ -405,10 +405,6 @@ ssh -T git@gitlab.com
   |---|---|---|
   | github.com | `ssh.github.com:443` | `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` |
   | gitlab.com | `altssh.gitlab.com:443` | `SHA256:eUXGGm1YGsMAS7vkcx6JOJdOGHPem5gQp4taiCfCLB8` |
-
-- `notabug.org` has no SSH-over-443 (443 is its web server only): it stays
-  on port 22 and is reachable only from networks where port 22 passes. An
-  HTTPS + Gitea token is the candidate fallback if needed.
 
 ## SSH agent (headless)
 
