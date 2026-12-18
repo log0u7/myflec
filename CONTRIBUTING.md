@@ -96,9 +96,12 @@ tag goes on the commit that the merge creates.
    the installer and `myflec update` fall back to GitLab when GitHub is
    unreachable.
 
-The demo workflow (`.github/workflows/demo.yml`) only runs on `main`,
-within a concurrency group: pushing a tag never races with the commit of
-a regenerated GIF.
+The demo workflow (`.github/workflows/demo.yml`) never pushes to `main`,
+so it never races with a release. When `assets/demo.tape` changes on
+`main`, or when run by hand (`gh workflow run demo.yml --ref <branch>`
+renders that branch's tape), it force-pushes the new GIF to the branch
+`chore/demo-gif`, and its job summary links the pull request to open:
+GITHUB_TOKEN may not open one here. Squash-merge it like any other.
 
 ## Testing Your Changes
 

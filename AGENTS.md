@@ -286,10 +286,19 @@ Examples:
 ## Demo assets
 
 - `assets/demo.tape` is the VHS source for the terminal demo GIF.
-- Regenerate: `vhs assets/demo.tape` (requires vhs + ttyd + chrome + tools).
-- Workflow `.github/workflows/demo.yml` automates regeneration on push to
-  `assets/demo.tape` or `workflow_dispatch`, with `branches: [main]` filter
-  and `concurrency` controls (prevents tag-push/GIF-creation races).
+- Regenerate: `vhs assets/demo.tape` (requires vhs 2, ffmpeg, the Hack Nerd
+  Font and the demo tools; since v2, vhs needs neither ttyd nor Chrome).
+- Workflow `.github/workflows/demo.yml` regenerates it when a push to
+  `main` changes `assets/demo.tape`, or on `workflow_dispatch` (any branch:
+  it renders that branch's tape). It never pushes to `main` (ruleset
+  `protect-main`): the `publish` job, the only one with `contents: write`,
+  force-pushes the GIF to `chore/demo-gif` (the token reaches that push
+  alone) and its job summary links the pull request to open, as
+  GITHUB_TOKEN may not open one. The `render` job runs the tools with a
+  read-only token. Downloads stay pinned: mise through `jdx/mise-action`
+  (commit SHA) at the version of `lint.yml`, vhs through mise,
+  bash-preexec and the Hack Nerd Font by release and SHA256; the demo
+  tools take their latest release, checked by mise.
 - `assets/demo.gif` and `assets/demo.tape` are repo-only (excluded from rsync
   deployment via `myflec.exclude.lst`).
 

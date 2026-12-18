@@ -1,6 +1,12 @@
 ---
 name: Generate demo GIF
 
+# Renders assets/demo.gif from assets/demo.tape, then force-pushes it to the
+# branch chore/demo-gif: main only takes pull requests (ruleset
+# protect-main), and GITHUB_TOKEN may not open them here, so the job summary
+# links the one to open. A manual run renders the tape of the branch it runs
+# on: gh workflow run demo.yml --ref <branch>
+
 on:
   workflow_dispatch:
   push:
@@ -10,18 +16,23 @@ on:
       - assets/demo.tape
 
 permissions:
-  contents: write
+  contents: read
+
+# Every run writes the same branch: one at a time, the newest wins
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
 
 jobs:
-  demo:
+  render:
     runs-on: ubuntu-latest
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}
-      cancel-in-progress: true
+    timeout-minutes: 20
     steps:
+      # The triggering ref, without the token in .git/config: the tape runs
+      # git and lazygit in this checkout
       - uses: actions/checkout@v7
         with:
-          ref: main
+          persist-credentials: false
 
       - name: Deploy MyFlec to HOME
         run: |
@@ -34,54 +45,114 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/.config/lazygit/config.yml" "$HOME/.config/lazygit/config.yml"
 
       - name: Install bash-preexec (atuin up-arrow keybinding)
+        working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSL \
-            https://raw.githubusercontent.com/rcaloras/bash-preexec/master/bash-preexec.sh \
-            -o "$HOME/.bash-preexec.sh"
+          # bash-preexec 0.7.0, pinned by the SHA256 of the file at that tag
+          version="0.7.0"
+          sha256="33de4e70ee84981d46e7d8a0e3105f1dd9affc9c4178594446cd96e7ef3b2752"
+          curl -fsSLo bash-preexec.sh "https://raw.githubusercontent.com/rcaloras/bash-preexec/${version}/bash-preexec.sh"
+          echo "${sha256}  bash-preexec.sh" | sha256sum -c -
+          mv bash-preexec.sh "$HOME/.bash-preexec.sh"
 
-      - name: Install mise
-        run: |
-          curl https://mise.run | sh
-          echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
+      # mise as in lint.yml. install: false skips the dev tools of mise.toml;
+      # no cache, so none is shared with the lint jobs
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
+        with:
+          version: 2026.11.14
+          install: false
+          cache: false
 
-      - name: Install tools
+      # The tools the tape shows, at their latest release (mise checks each
+      # download against the release checksums), and vhs pinned: since v2
+      # it draws the frames itself, without ttyd or a browser
+      - name: Install the demo tools and vhs
         run: |
-          eval "$("$HOME/.local/bin/mise" activate bash)"
-          "$HOME/.local/bin/mise" trust --all
-          "$HOME/.local/bin/mise" use -g \
+          mise use -g \
             bat ripgrep fd fzf zoxide lazygit gh glab delta \
-            atuin direnv tlrc glow yq jq lsd starship
+            atuin direnv tlrc glow yq jq lsd starship vhs@2.0.1
 
-      - name: Install Nerd Font (Hack)
+      - name: Install the Hack Nerd Font
+        working-directory: ${{ runner.temp }}
         run: |
+          # Nerd Fonts v3.5.1, pinned by the SHA256 that the release
+          # publishes in SHA-256.txt
+          version="3.5.1"
+          sha256="cdd389472e10e2261520140ff1b382b4f8a226af5fd0b2735b975d31151d9c3c"
+          curl -fsSLo Hack.tar.xz "https://github.com/ryanoasis/nerd-fonts/releases/download/v${version}/Hack.tar.xz"
+          echo "${sha256}  Hack.tar.xz" | sha256sum -c -
           mkdir -p ~/.local/share/fonts
-          curl -fsSLo /tmp/Hack.zip \
-            https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Hack.zip
-          unzip -o /tmp/Hack.zip -d ~/.local/share/fonts
+          tar -xJf Hack.tar.xz -C ~/.local/share/fonts --wildcards '*.ttf'
           fc-cache -f
           fc-list | grep -i "hack nerd" || { echo "Hack Nerd Font not found"; exit 1; }
 
-      - name: Install VHS dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ttyd ffmpeg
+      - name: Install ffmpeg (vhs encodes the GIF with it)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
-      - name: Install VHS
+      - name: Render the GIF
         run: |
-          go install github.com/charmbracelet/vhs@latest
-          echo "$HOME/go/bin" >> "$GITHUB_PATH"
-
-      - name: Generate demo GIF
-        run: |
-          eval "$("$HOME/.local/bin/mise" activate bash)"
-          mkdir -p assets
           vhs assets/demo.tape
           test -s assets/demo.gif || { echo "demo.gif missing or empty"; exit 1; }
 
-      - name: Prepare and push demo GIF
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-gif
+          path: assets/demo.gif
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job with write access: it runs no third-party code, and only
+  # its push step gets the token
+  publish:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      BRANCH: chore/demo-gif
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo-gif
+          path: assets
+
+      - name: Commit the GIF
+        id: commit
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add assets/demo.gif
-          git diff --cached --quiet && { echo "No GIF change"; exit 0; }
-          git commit -m "chore: update demo GIF"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "The rendered GIF matches \`assets/demo.gif\`: nothing to push." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "chore(demo): regenerate the demo GIF" \
+            -m "Rendered from assets/demo.tape at ${GITHUB_SHA} (${GITHUB_REF_NAME}) by ${run_url}"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push to chore/demo-gif
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+
+      - name: Link the pull request to open
+        if: steps.commit.outputs.changed == 'true'
+        run: |
+          url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${BRANCH}?expand=1"
+          {
+            echo "### Demo GIF pushed to \`${BRANCH}\`"
+            echo
+            echo "Rendered from \`assets/demo.tape\` at ${GITHUB_SHA} (\`${GITHUB_REF_NAME}\`)."
+            if [ "$GITHUB_REF_NAME" != main ]; then
+              echo "The branch builds on \`${GITHUB_REF_NAME}\`: merge that first."
+            fi
+            echo
+            echo "Open the pull request: ${url}"
+          } >> "$GITHUB_STEP_SUMMARY"

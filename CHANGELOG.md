@@ -98,6 +98,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CONTRIBUTING release process: the release commit goes through a pull
   request, as `main` only takes squash merges; the tag goes on the merge
   commit, then the tag and `main` go to every forge, GitLab mirror included
+- Demo workflow: its downloads are pinned and checked. mise comes through
+  the pinned `jdx/mise-action`, as in the lint workflow, and installs vhs
+  2.0.1 (vhs 2 needs neither ttyd nor Chrome); bash-preexec 0.7.0 and the
+  Hack Nerd Font 3.5.1 are checked against their SHA256. The rendering job
+  gets a read-only token, and only the push gets write access
 
 ### Removed
 
@@ -111,6 +116,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - GitLab CI: the shellcheck job stopped after the syntax check (`exit`
   ends the job's shell), so shellcheck and the smoke tests never ran there
+- Demo workflow: the regenerated GIF could not reach `main` since `main`
+  only takes pull requests, so the README GIF dated from August. The
+  workflow now force-pushes it to the branch `chore/demo-gif`, and its job
+  summary links the pull request to open. A manual run renders the tape of
+  the branch it runs on, no longer always `main`
 - `myflec deploy` copied `tests/` into `~/tests/` (since 0.9.0): delete
   that directory if a deploy created it
 - `myflec deploy` without rsync, or with any failed dry run, said "nothing
