@@ -101,6 +101,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a success, and looked up a bare archive name in `$HOME`
 - bash < 5.2 printed `patsub_replacement: invalid shell option name` at
   every start
+- In a login shell (SSH, `bash -l`), the modules missed the tools of
+  `~/.local/bin` and `~/bin`, mise included, and fell back: the stock
+  Debian/Ubuntu `~/.profile` runs `~/.bashrc` before it adds those
+  directories. The loader now puts them on `PATH` first
 - A preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
 - fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
   without bat

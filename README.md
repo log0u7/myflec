@@ -482,7 +482,10 @@ required), `lsd`, `most`, and optionally `docker`, `byobu`,
 
 The `profile` snippet in `~/.bashrc` sources `.bashrc.d/loader`, which loads
 core modules (`_*.bash`) then tool modules (`*.bash`), each in alphabetical
-order, then starts Starship.
+order, then starts Starship. It first puts `~/.local/bin` and `~/bin` on
+`PATH` when they exist: in a login shell (SSH, `bash -l`), the stock
+`~/.profile` adds them only after running `~/.bashrc`, and the modules would
+miss the tools installed there, mise included.
 
 | Module | Role |
 |---|---|
