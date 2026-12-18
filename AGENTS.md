@@ -185,6 +185,10 @@ agents and humans:
   one; restore copies the files it overwrites under
   `${XDG_STATE_HOME:-~/.local/state}/myflec-backup/<date>-restore/`, never
   `/tmp`, and stops if a copy fails (`tests/dotfiles.bats`).
+- `myflec backup` runs gitleaks, when installed, on the lines the commit
+  adds (never the removed ones) and stops before the commit on a finding
+  (gitleaks `--exit-code 9`; any other failure only warns).
+  `MYFLEC_NO_SECRET_SCAN=1` skips it (`tests/backup-scan.bats`).
 - Template paths `.ssh/`, `.gitconfig`, `.gitconfig.d` MUST stay in
   `myflec.exclude.lst` (keep in sync): the repo versions are generic
   placeholders; deploying them over live credentials breaks SSH and resets

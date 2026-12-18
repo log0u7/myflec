@@ -251,6 +251,33 @@ dotfiles-list() {
 
 # ---- Backup ------------------------------------------------------------
 
+# Secrets in a backup: gitleaks, when installed, reads the lines this
+# backup adds, not the ones it removes (deleting a leaked token must stay
+# possible). A finding (exit 9, so that an error of an old gitleaks, exit
+# 1, is not taken for one) stops the backup before the commit; a gitleaks
+# failure only warns. MYFLEC_NO_SECRET_SCAN=1 skips it (false positive).
+_dot_secret_scan() {
+	[ -z "${MYFLEC_NO_SECRET_SCAN:-}" ] || return 0
+	_myflec_has gitleaks || return 0
+	local _added _rc
+	_added="$(_dot_git diff --cached --no-color --no-ext-diff -U0 | sed -n '/^+++ /d; /^+/p')"
+	[ -n "$_added" ] || return 0
+	gitleaks stdin --no-banner --redact -v --log-level error --exit-code 9 <<<"$_added"
+	_rc=$?
+	case "$_rc" in
+	0) return 0 ;;
+	9)
+		echo "myflec backup: gitleaks found possible secrets in the changes above: nothing committed." >&2
+		echo "Remove them, or run 'MYFLEC_NO_SECRET_SCAN=1 myflec backup' for a false positive." >&2
+		return 1
+		;;
+	*)
+		echo "myflec backup: WARN: the secret scan failed (gitleaks exit $_rc), backing up without it." >&2
+		return 0
+		;;
+	esac
+}
+
 dotfiles-backup() {
 	_dot_require_repo || return 1
 	local msg="${1:-dotfiles update $(date +%Y-%m-%d_%H:%M)}"
@@ -261,6 +288,8 @@ dotfiles-backup() {
 		echo "Nothing to commit (no changes in tracked files)."
 		return 0
 	fi
+
+	_dot_secret_scan || return 1
 
 	_dot_git commit -m "$msg" || return 1
 	# First push of a branch: set its upstream explicitly. git < 2.37
