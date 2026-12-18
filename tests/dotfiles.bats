@@ -25,6 +25,16 @@ use_home() {
     . "$REPO/.bashrc.d/_myflec.bash"
 }
 
+# The commands of README "Backup and restore" > "First time", as written:
+# its first bash block (the SSH keys section has a "First time" too)
+readme_first_time() {
+    awk '$0 == "## Backup and restore" { s = 1 }
+        s && $0 == "### First time" { f = 1 }
+        f && /^```bash$/ { b = 1; next }
+        b && /^```$/ { exit }
+        b' "$REPO/README.md"
+}
+
 # A first machine that backed up one file to remote-a
 first_machine() {
     use_home "$TEST_SANDBOX/m1"
@@ -98,4 +108,31 @@ first_machine() {
     run fMyflec backup "first"
     [ "$status" -eq 0 ]
     [ "$(git -C "$TEST_SANDBOX/remote-a.git" rev-list --count main)" -eq 1 ]
+}
+
+@test "the README first-time recipe tracks and pushes what it whitelists" {
+    use_home "$TEST_SANDBOX/m1"
+    # a deployed machine, with a ~/.gitignore of its own
+    mkdir -p .bashrc.d
+    echo '# a module' >.bashrc.d/mine.bash
+    printf '[user]\n\tname = Me\n' >.gitconfig
+    echo '*.swp' >.gitignore
+    local url=git@github.com:user/dotfiles.git recipe
+    recipe="$(readme_first_time)"
+    [[ "$recipe" == *"myflec init $url"* ]]
+    # against the sandbox remote, never a real forge
+    recipe="${recipe//"$url"/"$TEST_SANDBOX/remote-a.git"}"
+    [[ "$recipe" != *git@* ]]
+    myflec() { fMyflec "$@"; }
+    # as written: no command may fail
+    run eval "set -e; $recipe"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    # appended, not overwritten
+    grep -qxF '*.swp' .gitignore
+    local pushed
+    pushed="$(git -C "$TEST_SANDBOX/remote-a.git" ls-tree -r --name-only main)"
+    grep -qxF .gitignore <<<"$pushed"
+    grep -qxF .bashrc.d/mine.bash <<<"$pushed"
+    grep -qxF .gitconfig <<<"$pushed"
 }
