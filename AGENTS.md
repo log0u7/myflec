@@ -288,8 +288,12 @@ Examples:
 ## Demo assets
 
 - `assets/demo.tape` is the VHS source for the terminal demo GIF.
-- Regenerate: `vhs assets/demo.tape` (requires vhs 2, ffmpeg, the Hack Nerd
-  Font and the demo tools; since v2, vhs needs neither ttyd nor Chrome).
+- Regenerate: `vhs assets/demo.tape` from the repository root (requires
+  vhs 2, ffmpeg, the Hack Nerd Font and the demo tools in the global mise
+  config, as the workflow installs them; since v2, vhs needs neither ttyd
+  nor Chrome). The tape installs MyFlec with `install.sh` into a
+  throwaway HOME and works in a throwaway clone: it never touches your
+  HOME or the checkout, apart from writing `assets/demo.gif`.
 - Workflow `.github/workflows/demo.yml` regenerates it when a push to
   `main` changes `assets/demo.tape`, or on `workflow_dispatch` (any branch:
   it renders that branch's tape). It never pushes to `main` (ruleset
@@ -299,8 +303,9 @@ Examples:
   (the token reaches those two steps alone). That needs the repository
   setting "Allow GitHub Actions to create and approve pull requests";
   default workflow permissions stay read. Merging it stays the user's
-  call. The `render` job runs the tools with a read-only token. Downloads stay pinned: mise through `jdx/mise-action`
-  (commit SHA) at the version of `lint.yml`, vhs through mise,
+  call. The `render` job runs the tools with a read-only token. Downloads
+  stay pinned: mise through `jdx/mise-action` (commit SHA) at the version
+  of `lint.yml`, vhs through mise,
   bash-preexec and the Hack Nerd Font by release and SHA256; the demo
   tools take their latest release, checked by mise. A pull request that
   changes `assets/demo.gif` alone runs no CI (`paths-ignore` in
