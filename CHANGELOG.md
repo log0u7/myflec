@@ -111,6 +111,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `myflec remote rm` removed every URL matching the given one as a regex
 - `myflec status`: the dotfiles line always said `clean`, and the version
   could be newer than the installed one
+- `myflec status`: the date of the last keys archive came from the file
+  time, so after a restore every archive looked sealed that day; it now
+  comes from the archive name
 - `myflec update` in a shell with `pipefail` set: once a module's history
   outgrew a pipe buffer, a version the repo shipped could pass for a local
   change (kept, with a `<file>.myflec-new`) or block the update as unsaved

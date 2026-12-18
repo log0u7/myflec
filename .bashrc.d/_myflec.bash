@@ -228,13 +228,22 @@ _myflec_status() {
 		_keysbackup_load_config
 		# shellcheck disable=SC2154 # _keysbackup_* set by _keysbackup_load_config
 		if [ -n "${_keysbackup_recipient:-}" ]; then
-			local _archives _last
-			# shellcheck disable=SC2012
-			_archives=$(ls "$_keysbackup_dest"/*.age 2>/dev/null | wc -l)
-			# shellcheck disable=SC2012
-			_last=$(ls -t "$_keysbackup_dest"/*.age 2>/dev/null | head -1)
-			if [ -n "$_last" ]; then
-				_kb="$(_myflec_plural "$_archives" archive) (last $(date -r "$_last" +%Y-%m-%d))"
+			# The archives sort by name (ssh-keys-YYYYMMDD.tar.gz.age), and the
+			# date comes from the name: after a restore (a checkout), every
+			# file has the checkout time. The file time is the fallback only.
+			local -a _arch=()
+			local _last _date
+			[ -d "$_keysbackup_dest" ] && _arch=("$_keysbackup_dest"/*.age)
+			if [ -e "${_arch[0]:-}" ]; then
+				_last="${_arch[${#_arch[@]} - 1]}"
+				_date="${_last##*/ssh-keys-}"
+				_date="${_date%%.*}"
+				if [[ $_date =~ ^[0-9]{8}$ ]]; then
+					_date="${_date:0:4}-${_date:4:2}-${_date:6:2}"
+				else
+					_date="$(date -r "$_last" +%Y-%m-%d)"
+				fi
+				_kb="$(_myflec_plural "${#_arch[@]}" archive) (last $_date)"
 			else
 				_kb="ready (no archive yet)"
 			fi
