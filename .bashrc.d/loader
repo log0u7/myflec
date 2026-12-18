@@ -41,6 +41,21 @@ _myflec_load() {
     fi
 }
 
+# User bin dirs first. In a login shell (SSH, bash -l), the stock
+# Debian/Ubuntu ~/.profile runs ~/.bashrc before it puts ~/bin and
+# ~/.local/bin on PATH: the modules would miss the tools installed there
+# (mise among them) and fall back. Same dirs, same order as ~/.profile,
+# each once (setup_tool_path, in _functions.bash, is not loaded yet).
+for _myflec_dir in "$HOME/bin" "$HOME/.local/bin"; do
+    if [ -d "$_myflec_dir" ]; then
+        case ":$PATH:" in
+        *":$_myflec_dir:"*) ;;
+        *) PATH="$_myflec_dir:$PATH" ;;
+        esac
+    fi
+done
+unset _myflec_dir
+
 # Aliases defined before the modules (stock ~/.bashrc, ~/.bash_aliases,
 # yours) are not MyFlec's: snapshot them, so that myflec reload only
 # refreshes the aliases the modules define (_myflec_track_aliases).

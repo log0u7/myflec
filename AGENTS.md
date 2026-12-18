@@ -54,6 +54,9 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
 ## Do not break
 
 - The loader (`.bashrc.d/loader`) and its core-then-tools alphabetical ordering.
+- The loader puts `~/bin` and `~/.local/bin` on PATH before the modules: a
+  login shell runs `~/.bashrc` before `~/.profile` adds them
+  (`tests/login-shell.bats`).
 - `myflec reload` re-sources modules only; `myflec reload --full` re-sources
   the loader (PROMPT_COMMAND hooks may accumulate, a new shell is cleaner).
 - Reload unsets only the aliases the modules define, measured against a
@@ -267,7 +270,10 @@ Examples:
 
 - Keep `CHANGELOG.md` up to date (Keep a Changelog format).
 - `[Unreleased]` section accumulates changes for the next version.
-- On release: move `[Unreleased]` to a dated section, tag `vX.Y.Z`.
+- On release: move `[Unreleased]` to a dated section in a `chore(release)`
+  pull request (`main` is squash-only), then tag `vX.Y.Z` on the merge
+  commit and push the tag and `main` to every forge (CONTRIBUTING.md,
+  "Release process").
 - **Critical**: Ensure `CHANGELOG.md` sections are correctly split by version.
   The `[Unreleased]` section must be emptied, and each version section
   (`v0.4.1`, `v0.5.0`, etc.) must contain only its own changes.
