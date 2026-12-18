@@ -31,7 +31,7 @@ _myflec_install() {
 	# Otherwise a throwaway shallow copy, only to load the myflec command
 	if [ -z "$_src" ]; then
 		_tmp="$(mktemp -d)" || return 1
-		for _url in ${MYFLEC_URL:-https://github.com/log0u7/myflec.git https://gitlab.com/log0u7/myflec.git https://notabug.org/log0u7/myflec.git}; do
+		for _url in ${MYFLEC_URL:-https://github.com/log0u7/myflec.git https://gitlab.com/log0u7/myflec.git}; do
 			git clone -q --depth 1 "$_url" "$_tmp/myflec" 2>/dev/null && _src="$_tmp/myflec" && break
 		done
 		if [ -z "$_src" ]; then

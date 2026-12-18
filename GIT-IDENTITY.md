@@ -2,7 +2,7 @@
 
 Example setup: a repository lives in a catch-all directory `~/projets/perso/`
 (also reachable via the `~/projets/github/perso/` and `~/projets/gitlab/perso/`
-symlink views), and it mirrors to three platforms. The shipped `.gitconfig`
+symlink views), and it mirrors to two platforms. The shipped `.gitconfig`
 template covers part of it (`work`, `github`, `gitlab`, `company` and the
 two `hasconfig` includes); `.gitconfig.d/perso` is yours to create.
 
@@ -11,7 +11,6 @@ two `hasconfig` includes); `.gitconfig.d/perso` is yours to create.
 	url = git@github.com:your-username/project.git
 	pushurl = git@github.com:your-username/project.git
 	pushurl = git@gitlab.com:your-username/project.git
-	pushurl = git@notabug.org:your-username/project.git
 ```
 
 ## Purpose
@@ -44,7 +43,7 @@ Final identity for that repository:
 | signing key | `~/.ssh/github.com_<label>_ed25519.pub` (ED25519) |
 | commit/tag signing | automatic (`commit.gpgsign = true`, `tag.gpgsign = true`, `gpg.format = ssh`) |
 
-Repos with no matching forge remote (notabug-only, no remote) fall back to
+Repos with no matching forge remote (another forge, or no remote) fall back to
 the base identity of `~/.gitconfig` (unsigned).
 
 ## Internals
@@ -80,7 +79,7 @@ path-independent and fixes exactly this.
 
 ### Pushing
 
-`git push origin` pushes to **all three pushurls at once** (github, gitlab, notabug).
+`git push origin` pushes to **both pushurls at once** (github, gitlab).
 
 The Verified badge can only appear on one platform per commit, because the
 committer email must be a verified email of the account on that platform:

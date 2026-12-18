@@ -349,7 +349,7 @@ _myflec_reload_full() {
 # contents until needed), fetched from MYFLEC_URL or the public mirrors in
 # turn; with -C <clone> or MYFLEC_REPO, from a local clone instead.
 
-_MYFLEC_MIRRORS="https://github.com/log0u7/myflec.git https://gitlab.com/log0u7/myflec.git https://notabug.org/log0u7/myflec.git"
+_MYFLEC_MIRRORS="https://github.com/log0u7/myflec.git https://gitlab.com/log0u7/myflec.git"
 
 # Parse "[-C repo] [--yes]" for deploy/update. Sets _repo (empty: online),
 # _local (1 for a local clone) and _assume_yes in the caller's scope.
@@ -463,10 +463,14 @@ _myflec_deploy() {
 		fi
 		echo "Source: $(git -C "$_repo" log --format='%h (%cs) %s' -1)"
 	fi
-	local -a _flags=(-a --exclude-from "$_src/myflec.exclude.lst")
+	# Files and their times only, never the attributes of the directories
+	# written into: with -a, rsync would give $HOME, ~/.config and
+	# ~/.bashrc.d the mode of the source copy (a 0700 temp dir, or a clone
+	# made under umask 002). New files follow the umask.
+	local -a _flags=(-rltO --exclude-from "$_src/myflec.exclude.lst")
 
 	echo "Dry run (real target: \$HOME):"
-	_stats="$(rsync -avn --stats "${_flags[@]}" "$_src/" "$HOME/")"
+	_stats="$(rsync -vn --stats "${_flags[@]}" "$_src/" "$HOME/")"
 	_rc=$?
 	echo "$_stats"
 	# A failed dry run (rsync missing, unreadable target) is not "nothing
@@ -509,7 +513,7 @@ _myflec_deploy() {
 # Informative checks of the identity setup (never fail the deploy)
 _myflec_deploy_checks() {
 	local _forge _ident _ident_ok
-	for _forge in github.com gitlab.com notabug.org; do
+	for _forge in github.com gitlab.com; do
 		_ident_ok=0
 		# ssh -G lists several identityfile entries (defaults first, paths
 		# possibly starting with a literal ~): pass as soon as ONE exists.
