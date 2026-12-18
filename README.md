@@ -519,6 +519,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Find files by name | `fd name` | fd |
 | Show a file with colors | `catp file` | bat |
 | Fuzzy history / files | `Ctrl-R` / `Ctrl-T` | fzf, atuin |
+| Highlighting, suggestions as you type | automatic | ble.sh |
 | Jump to a directory | `z project` | zoxide |
 | Git TUI | `lgit` | lazygit |
 | Git diff with colors | `git diff` | delta |
@@ -558,6 +559,22 @@ are then left out when that engine is missing.
   Podman serves one once you enable it, and they tell you so until then:
   `systemctl --user enable --now podman.socket`.
 
+[ble.sh](https://github.com/akinomyoga/ble.sh) highlights the command line
+and suggests from your history as you type. MyFlec never installs it, but
+loads it in new interactive shells once it is there. Take the nightly build
+(the fzf support MyFlec uses needs a build from September 2024 or later):
+
+```bash
+curl -fsSL https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly.tar.xz | tar -xJf -
+bash ble-nightly/ble.sh --install ~/.local/share
+```
+
+Or `mise use -g github:akinomyoga/ble.sh@nightly` (mise's default version
+dates from 2023), or a distribution package (`ble.sh` in Debian,
+`blesh-git` in the AUR). Skip the `source` line that its instructions add
+to `~/.bashrc`: MyFlec loads it at the right time. Its settings go in
+`~/.blerc`; `myflec disable blesh` turns it off.
+
 [starship](https://starship.rs/), the prompt, needs a Nerd Font. Also
 expected: `most`, and optionally `docker` or `podman`, `byobu`,
 [fnox](https://fnox.jdx.dev/).
@@ -587,6 +604,12 @@ expected: `most`, and optionally `docker` or `podman`, `byobu`,
   runs the plain one.
 - `GIT_PAGER=delta` is set only when delta is installed.
 - `lgit` (lazygit) and `git lg` (git alias) do not clash.
+- ble.sh loads before the tools that hook into the line editor and
+  attaches at the first prompt: atuin runs its hooks through ble.sh (the
+  up arrow needs no bash-preexec then), fzf's key bindings and completion
+  come from ble.sh's own fzf integration once the prompt is idle, and
+  starship, direnv and fnox keep their hooks. A ble.sh you load yourself
+  before MyFlec is left as is.
 - Docker and Podman both installed: Docker runs the zero-install tools,
   unless `MYFLEC_CONTAINER_ENGINE=podman`. Set it too when `docker` is
   Podman's emulation (podman-docker), so that Podman gets its own options.
@@ -596,7 +619,8 @@ expected: `most`, and optionally `docker` or `podman`, `byobu`,
 
 The `profile` snippet in `~/.bashrc` sources `.bashrc.d/loader`, which loads
 core modules (`_*.bash`) then tool modules (`*.bash`), each in alphabetical
-order, then starts Starship. It first puts `~/.local/bin` and `~/bin` on
+order (`blesh.bash` first among the tools: ble.sh must be in place before
+the others hook into the line editor), then starts Starship. It first puts `~/.local/bin` and `~/bin` on
 `PATH` when they exist: in a login shell (SSH, `bash -l`), the stock
 `~/.profile` adds them only after running `~/.bashrc`, and the modules would
 miss the tools installed there, mise included.
@@ -619,6 +643,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `_myflec.bash` | The `myflec` command |
 | `_shopts.bash` | Bash `shopt` options |
 | `mise.bash`, `fnox.bash` | Activation, hooks, aliases, completion |
+| `blesh.bash` | [ble.sh](https://github.com/akinomyoga/ble.sh) when installed, in interactive shells on a terminal: attached at the first prompt |
 | `nix.bash` | Nix flakes aliases: `nxd` (develop), `nxb` (build), `nxr` (run), `nxs` (shell), `nfu` (flake update); the completion Nix ships, if bash-completion has not loaded it. With nix-direnv, `use flake` in an `.envrc` enters the dev shell on `cd` (`direnv.bash` hooks direnv) |
 | `bat`, `ripgrep`, `fzf` (with fd), `zoxide`, `direnv`, `atuin`, `lazygit`, `delta`, `tldr`, `lsd` | Modern CLI integration |
 | `glow`, `mdq`, `yq`, `jq`, `sherlock`, `ctop`, `dive`, `lazydocker` | Zero-install tools: the native binary, else a Docker or Podman container |

@@ -8,7 +8,7 @@ This file is the durable, agent-facing context.
 
 - `.bashrc.d/` : bash modules, loaded by `.bashrc.d/loader` (the loader).
   - Core modules are prefixed with `_` and load first, alphabetically.
-  - Tool modules load next, alphabetically.
+  - Tool modules load next, alphabetically, `blesh.bash` (ble.sh) first.
   - `_myflec.bash` provides the `myflec` command, the single user-facing
     entry point: `status`, `reload [--full]`, `enable|disable <module>...`,
     `deploy`, `update`, and the backup
@@ -69,7 +69,8 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
 
 ## Do not break
 
-- The loader (`.bashrc.d/loader`) and its core-then-tools alphabetical ordering.
+- The loader (`.bashrc.d/loader`) and its core-then-tools alphabetical ordering
+  (`blesh.bash` first among the tools).
 - `_myflec_modules` (loader) is the single module list: it leaves out the
   tool modules named in `${XDG_CONFIG_HOME:-~/.config}/myflec/disabled`
   (`myflec disable`). Core modules always load, and `update` keeps a
@@ -96,6 +97,14 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   `direnv hook` both prepend themselves; direnv.bash loads first). Atuin uses the preexec
   mechanism (bash-preexec or ble.sh), not PROMPT_COMMAND directly. Do not
   conflate the two hook systems.
+- ble.sh (`blesh.bash`) loads right after the core modules (the loader, not
+  `_myflec_modules`), before the tool modules that hook into the line
+  editor: atuin.bash then sees `BLE_VERSION` (ble.sh is its preexec
+  provider, bash-preexec never stacks on it), fzf.bash takes ble.sh's own
+  fzf integration (`ble-import -d integration/fzf-*`), starship (loader end)
+  its hooks. ble.sh attaches at the first prompt (`--attach=prompt`), never
+  during the loader; a reload never sources it twice (`BLE_VERSION`), and
+  `myflec disable blesh` turns all of it off (`tests/blesh.bats`).
 - fzf Ctrl-R vs atuin Ctrl-R: atuin takes over if both present (last wins).
 - `docker.bash` (Docker env and `d*` aliases) stays guarded by docker; the
   zero-install tools have their own modules and run on docker or podman.

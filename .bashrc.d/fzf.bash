@@ -3,10 +3,15 @@
 # https://github.com/junegunn/fzf
 
 if _myflec_has fzf; then
-    # Key bindings and completion: fzf >= 0.48 prints them (fzf --bash);
-    # older packaged versions (Ubuntu 24.04 ships 0.44) install them as a
-    # file instead.
-    if _myflec_fzf="$(fzf --bash 2>/dev/null)"; then
+    # Key bindings and completion. Under ble.sh 0.4+ (blesh.bash), its own
+    # fzf integration, as ble.sh asks (fzf's scripts clash with its line
+    # editor), loaded once the prompt is idle. Otherwise fzf >= 0.48 prints
+    # them (fzf --bash); older packaged versions (Ubuntu 24.04 ships 0.44)
+    # install them as a file instead.
+    if [ -n "${BLE_VERSION:-}" ] && [ "${_ble_version:-0}" -ge 400 ]; then
+        ble-import -d integration/fzf-completion
+        ble-import -d integration/fzf-key-bindings
+    elif _myflec_fzf="$(fzf --bash 2>/dev/null)"; then
         eval "$_myflec_fzf"
     else
         for _myflec_fzf in \

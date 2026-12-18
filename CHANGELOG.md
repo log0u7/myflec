@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- ble.sh support (`blesh.bash`): once ble.sh is installed (0.4 nightly),
+  new interactive shells load it right after the core modules, before the
+  tool modules that hook into the line editor, and it attaches at the first
+  prompt, when `~/.bashrc` is done. atuin then runs its hooks through
+  ble.sh (the up arrow needs no bash-preexec), fzf takes ble.sh's own fzf
+  integration and starship its hooks. Never downloaded; left out without a
+  terminal, in `bash -c` and in a dumb terminal; loaded once across
+  `myflec reload`; `myflec disable blesh` turns it off
 - `myflec doctor`: a health check that changes nothing, one line per check
   marked `OK`, `WARN`, `FAIL` or `INFO`. It checks the loader hook in
   `~/.bashrc` (and the Fedora/RHEL loop), the installed version against
