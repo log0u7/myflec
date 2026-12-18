@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `myflec doctor`: a health check that changes nothing, one line per check
+  marked `OK`, `WARN`, `FAIL` or `INFO`. It checks the loader hook in
+  `~/.bashrc` (and the Fedora/RHEL loop), the installed version against
+  the update check, every module file with `bash -n`, the disabled
+  modules, the `.myflec-new` files to merge, the optional tools of the
+  loaded modules (missing ones as info), mise activation, `~/bin` and
+  `~/.local/bin` on `PATH`, stale completion cache entries, the SSH and git
+  identities, the backup repo's push targets and unpushed commits, and the
+  keys-backup setup (a tracked age private key fails). Exit status 1 on a
+  failure
 - Podman runs the zero-install tools (glow, yq, jq, mdq, sherlock, ctop,
   dive, lazydocker) when Docker is absent; `MYFLEC_CONTAINER_ENGINE=docker`
   or `podman` forces the engine. Rootless Podman maps you to the same user
@@ -37,6 +47,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   explains the fix; README gains a Requirements section
 - `.ssh/config.d/work`: the `app.internal.lab` (ProxyJump), `socks5` and
   `tunnel-app` examples SSH.md documents
+- `bun.bash`: Bun completion (cached, and bash's script even when the
+  login shell is zsh or fish) and aliases: `bin` (install), `ba`, `bad`
+  (add, `-d`), `brm` (remove), `brun` (run), `bx` (bunx), `bt` (test).
+  `bi` stays bundle install and `br` is a real command (bottlerocket).
+  A bun from the official installer (`~/.bun/bin`) is put on `PATH` when
+  the installer's own lines in `~/.bashrc` come after MyFlec
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
   CI; `install.sh`, `.bash_aliases`, `profile` and every YAML file are
   linted; the actionlint download is checked against its SHA256
@@ -58,6 +74,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `myflec deploy` ends with the identity checks of `myflec doctor` (one
+  shared function), in its format: `OK` and `WARN` lines instead of
+  `PASS:` and `WARN:`
 - **Breaking**: `fSshKeygen` (`sshkg`) generates an Ed25519 key only;
   `--rsa` adds the RSA 4096 key, for servers that cannot do Ed25519. An
   existing key is never overwritten; an invalid or missing email fails
