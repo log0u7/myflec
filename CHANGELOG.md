@@ -187,6 +187,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The glow and mdq container fallbacks could not start: `charmcli/glow:v3`
+  and `yshavit/mdq:v0.10.0` do not exist (glow publishes `v3.1`, mdq
+  `0.10.0`, without a v), and mdq's image runs `./mdq`, relative to `/`,
+  which the `/work` working directory broke: it now runs `/mdq`
 - `myflec update` counts a module version that a merge commit made (two
   changes to one file, merged) as shipped: with a local clone holding
   merges, it kept such an untouched module as yours, with a
