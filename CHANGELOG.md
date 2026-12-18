@@ -40,6 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The list lives in `~/.config/myflec/disabled`, one name per line; core
   modules always load. `myflec status` counts the disabled modules,
   `--modules` lists them, and `MYFLEC_DEBUG=1` names them
+- `kubernetes.bash`: kubectl, helm and kustomize completion (cached); `k`
+  for kubectl, completed like it; kubectl aliases from the oh-my-zsh
+  plugin (`kg`, `kd`, `kaf`, `kapk`, `kdel`, `kl`, `klf`, `keti`, `kpf`,
+  `kgp`, `kgd`, `kgs`, `kge`) and `hin`, `hup`, `hun` for helm. `kctx` and
+  `kns` list and switch the context and the namespace: kubectx and kubens
+  when installed, else `kubectl config`, with Tab completion of the names
+  (EKS ARNs included)
 - `MYFLEC_LANG`: the locale `_config.bash` sets (default `fr_FR.UTF-8`,
   only when installed, as before); an empty value keeps the system locale
 - `terraform.bash`: terraform, tofu and terragrunt completion (each binary
@@ -183,6 +190,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `myflec keys-backup` run from a subdirectory of `$HOME` sealed the
   archive but could not stage it (`git add` read its path from the current
   directory), so nothing was committed or pushed; from `~` it worked
+- `myflec update` counts a module version that a merge commit made (two
+  changes to one file, merged) as shipped: with a local clone holding
+  merges, it kept such an untouched module as yours, with a
+  `.myflec-new` next to it
 - GitLab CI: the shellcheck job stopped after the syntax check (`exit`
   ends the job's shell), so shellcheck and the smoke tests never ran there
 - Demo workflow: the regenerated GIF could not reach `main` since `main`
