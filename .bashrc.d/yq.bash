@@ -3,7 +3,7 @@
 # https://github.com/mikefarah/yq
 #
 # Prefer the native binary (installed via mise) when available.
-# Falls back to docker run (zero-install) when only docker is present.
+# Falls back to a container run (zero-install, docker or podman) when not installed.
 # Supports pipes (echo '...' | yq ...) and files in $PWD.
 
-_myflec_docker_fallback yq mikefarah/yq:4
+_myflec_docker_fallback yq docker.io/mikefarah/yq:4

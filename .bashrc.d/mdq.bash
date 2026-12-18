@@ -3,10 +3,10 @@
 # https://github.com/yshavit/mdq
 #
 # Prefer the native binary when available (install: cargo install mdq).
-# Falls back to docker run (zero-install) when only docker is present.
+# Falls back to a container run (zero-install, docker or podman) when not installed.
 # Supports pipes: cat file.md | mdq '# usage'
-# Limitation (docker fallback): only files in the current directory ($PWD) are accessible.
+# Limitation (container fallback): only files in the current directory ($PWD) are accessible.
 
-if _myflec_docker_fallback mdq yshavit/mdq:v0.10.0; then
+if _myflec_docker_fallback mdq docker.io/yshavit/mdq:v0.10.0; then
     alias md-query='mdq'
 fi
