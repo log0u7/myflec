@@ -152,7 +152,8 @@ agents and humans:
   checks (`ssh -G` forges resolve an existing IdentityFile, git identity set).
 - Install goes through `install.sh` (curl | bash safe: all code in one
   function called on the last line; confirmations read /dev/tty), which
-  runs `myflec deploy` and hooks `profile` into `~/.bashrc` once.
+  runs `myflec deploy` and hooks `profile` into `~/.bashrc` once
+  (`tests/install.bats`).
 - `deploy` and `update` read a git repo: by default the online cache
   `${XDG_CACHE_HOME:-~/.cache}/myflec/repo` (bare, `--filter=blob:none`,
   refreshed from `MYFLEC_URL` or the mirrors in turn), or a local clone with
@@ -169,7 +170,8 @@ agents and humans:
   history); otherwise it is kept and the new version written as
   `<file>.myflec-new`. Last installed commit: `$XDG_STATE_HOME/myflec/deployed`.
   Refuses to run while the user's backup repo holds unsaved, non-shipped
-  changes under `.bashrc.d`.
+  changes under `.bashrc.d`, staged or not, from any directory
+  (`tests/update.bats`).
 - Git backups go through `myflec init <url>...`, `myflec backup [msg]` and
   `myflec restore <url>` (thin facades over the `_dotfiles.bash` toolbox):
   bare repo at `~/.dotfiles`, work-tree `$HOME`, push to every configured
@@ -298,7 +300,10 @@ Examples:
   read-only token. Downloads stay pinned: mise through `jdx/mise-action`
   (commit SHA) at the version of `lint.yml`, vhs through mise,
   bash-preexec and the Hack Nerd Font by release and SHA256; the demo
-  tools take their latest release, checked by mise.
+  tools take their latest release, checked by mise. A push to an already
+  open `chore/demo-gif` pull request leaves its CI runs waiting for a
+  maintainer's approval (a push made with GITHUB_TOKEN): never approve
+  them on the user's behalf.
 - `assets/demo.gif` and `assets/demo.tape` are repo-only (excluded from rsync
   deployment via `myflec.exclude.lst`).
 
