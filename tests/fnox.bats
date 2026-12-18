@@ -23,6 +23,9 @@ esac
 SCRIPT
     chmod +x "$TEST_SANDBOX/bin/fnox"
     PATH="$TEST_SANDBOX/bin:$PATH"
+    # the core helpers, loaded before any tool module (_myflec_completion)
+    # shellcheck disable=SC1090
+    . "$REPO/.bashrc.d/_functions.bash"
     PROMPT_COMMAND="history -a"
 }
 

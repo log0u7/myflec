@@ -20,5 +20,5 @@ if _myflec_has fnox; then
     alias fnedit='fnox edit'
 
     # Completion
-    eval "$(fnox completion bash 2>/dev/null)"
+    _myflec_completion fnox completion bash
 fi

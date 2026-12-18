@@ -55,3 +55,44 @@ teardown() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"docker run --rm"*"--user"*"fake/image"* ]]
 }
+
+# A tool that counts its runs and prints a completion script
+fake_completer() {
+    printf '#!/bin/sh\necho run >>"%s"\necho '"'"'complete -W "alpha beta" fakecomp'"'"'\n' \
+        "$TEST_SANDBOX/runs" >"$TEST_SANDBOX/bin/fakecomp"
+    chmod +x "$TEST_SANDBOX/bin/fakecomp"
+}
+
+@test "completion cache: generated once, reused, rebuilt for a newer binary" {
+    fake_completer
+    PATH="$TEST_SANDBOX/bin:$PATH"
+    _myflec_completion fakecomp completion bash
+    _myflec_completion fakecomp completion bash
+    [ "$(wc -l <"$TEST_SANDBOX/runs")" -eq 1 ]
+    complete -p fakecomp | grep -q 'alpha beta'
+    touch -d '+1 minute' "$TEST_SANDBOX/bin/fakecomp"
+    _myflec_completion fakecomp completion bash
+    [ "$(wc -l <"$TEST_SANDBOX/runs")" -eq 2 ]
+}
+
+@test "completion cache: another binary of the same name rebuilds it" {
+    fake_completer
+    PATH="$TEST_SANDBOX/bin:$PATH"
+    _myflec_completion fakecomp completion bash
+    mkdir -p "$TEST_SANDBOX/bin2"
+    cp -p "$TEST_SANDBOX/bin/fakecomp" "$TEST_SANDBOX/bin2/fakecomp"
+    touch -d '-1 day' "$TEST_SANDBOX/bin2/fakecomp"
+    PATH="$TEST_SANDBOX/bin2:$PATH"
+    _myflec_completion fakecomp completion bash
+    [ "$(wc -l <"$TEST_SANDBOX/runs")" -eq 2 ]
+}
+
+@test "completion cache: a failed run caches nothing, a missing tool is skipped" {
+    printf '#!/bin/sh\nexit 1\n' >"$TEST_SANDBOX/bin/broken"
+    chmod +x "$TEST_SANDBOX/bin/broken"
+    PATH="$TEST_SANDBOX/bin:$PATH"
+    _myflec_completion broken completion bash
+    [ ! -e "$XDG_CACHE_HOME/myflec/completions/broken.bash" ]
+    run _myflec_completion no-such-tool completion bash
+    [ "$status" -eq 0 ]
+}

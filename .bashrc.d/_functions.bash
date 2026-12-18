@@ -29,6 +29,30 @@ _myflec_docker_fallback() {
     alias "$tool=docker run --rm -i --user \"\$(id -u):\$(id -g)\" -e HOME=/tmp -v \"\$PWD\":/work -w /work $image"
 }
 
+# Source the completion script that "<tool> <args...>" prints, from a
+# cache: running the tool at every shell start is slow (npm: ~100 ms, gh
+# and glab: ~40 ms each). The cache, under ~/.cache/myflec/completions,
+# is rebuilt when the tool resolves to another binary or a newer one;
+# a failed run caches nothing. Delete the directory to force a rebuild.
+_myflec_completion() {
+    local _tool="$1" _bin _cache _line=""
+    shift
+    _bin="$(type -P "$_tool")" || return 0
+    _cache="${XDG_CACHE_HOME:-$HOME/.cache}/myflec/completions/$_tool.bash"
+    [ -r "$_cache" ] && IFS= read -r _line <"$_cache"
+    if [ "$_line" != "# $_bin" ] || [ "$_bin" -nt "$_cache" ]; then
+        mkdir -p "${_cache%/*}" || return 0
+        if { printf '# %s\n' "$_bin" && "$_bin" "$@" 2>/dev/null; } >"$_cache.$$"; then
+            mv -f "$_cache.$$" "$_cache"
+        else
+            rm -f "$_cache.$$"
+            return 0
+        fi
+    fi
+    # shellcheck source=/dev/null
+    . "$_cache"
+}
+
 # Make and CD dir.
 fMkcd() {
     mkdir -p "$1" && cd "$1" || return

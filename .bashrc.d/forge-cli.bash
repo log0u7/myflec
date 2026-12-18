@@ -3,7 +3,7 @@
 # https://cli.github.com/  /  https://gitlab.com/gitlab-org/cli
 
 if _myflec_has gh; then
-    eval "$(gh completion -s bash 2>/dev/null)"
+    _myflec_completion gh completion -s bash
     alias ghpr='gh pr'
     alias ghrun='gh run'
     alias ghci='gh run'
@@ -11,7 +11,7 @@ if _myflec_has gh; then
 fi
 
 if _myflec_has glab; then
-    eval "$(glab completion -s bash 2>/dev/null)"
+    _myflec_completion glab completion -s bash
     alias glmr='glab mr'
     alias glrun='glab ci'
     alias glissue='glab issue'
