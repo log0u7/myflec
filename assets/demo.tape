@@ -1,7 +1,7 @@
 # MyFlec demo tape
 # Source of the terminal demo GIF.
 # Regenerate: vhs assets/demo.tape
-# Requires: mise, native tools, vhs, ttyd, ffmpeg (see .github/workflows/demo.yml)
+# Requires: mise, native tools, vhs 2, ffmpeg, Hack Nerd Font (see .github/workflows/demo.yml)
 Output assets/demo.gif
 
 Set Shell bash
