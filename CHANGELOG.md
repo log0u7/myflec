@@ -70,6 +70,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fnox: completion through `fnox completion`, `fnd` runs `fnox remove`;
   `mig` runs `mise use -g` (`mise global` is deprecated)
 - The python helpers (`venv`, `pyv`, `pyrun`...) call `python3`
+- nodejs: `node-clean` keeps the lockfiles. It deleted `package-lock.json`,
+  `yarn.lock` and `pnpm-lock.yaml` (even without a `package.json`), then
+  ran `npm install`: the dependencies silently moved to new versions. It
+  now removes `node_modules` only, then installs the versions the lockfile
+  pins: `npm ci`, `pnpm install --frozen-lockfile` or
+  `yarn install --frozen-lockfile` (`npm install` without a lockfile).
+  Without a `package.json`, or without that package manager, it deletes
+  nothing and fails. To reset a lockfile, delete it yourself first
 - No emoji in the sources (MYFLEC_DEBUG check mark, starship battery
   glyph); starship comments in English
 - SECURITY scope and supported versions, issue and PR templates,
@@ -146,6 +154,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   first on `PATH`. It is now set only for a system npm, without mise, and
   a preset value wins. With mise: `mise use -g npm:<package>`; move what
   `~/.npm-global` holds there, then delete it
+- python: `venvdel` ran `rm -rf` on whatever it was given: a typo could
+  delete any directory. It now deletes a virtual environment only (a
+  directory with a `pyvenv.cfg`); anything else is kept, with an error
 - fzf: no key bindings with fzf < 0.48 (Ubuntu packages); no Alt-C preview
   without bat
 - `dip` printed nothing for containers on user-defined networks,
