@@ -974,4 +974,63 @@ _myflec_update_notice() {
 	return 0
 }
 
+# Bash completion for myflec. The subcommands come from the help text
+# (_myflec_help): a command documented there completes with no change
+# here. Their arguments: flags, module names for enable and disable (the
+# disabled ones, the loaded tool modules), files for add and rm, .age
+# archives for keys-restore.
+_myflec_complete() {
+	local _cur="${COMP_WORDS[COMP_CWORD]}" _prev="${COMP_WORDS[COMP_CWORD - 1]}"
+	local _sub="${COMP_WORDS[1]:-}" _dir="${MYFLEC_DIR:-$HOME/.bashrc.d}" _words="" _f
+	COMPREPLY=()
+	if [ "$COMP_CWORD" -eq 1 ]; then
+		_words="$(_myflec_help | sed -n 's/^  \([a-z][a-z-]*\).*/\1/p' | sort -u)"
+		mapfile -t COMPREPLY < <(compgen -W "$_words" -- "$_cur")
+		return 0
+	fi
+	case "$_sub" in
+	status) [ "$COMP_CWORD" -eq 2 ] && _words="--modules" ;;
+	reload) [ "$COMP_CWORD" -eq 2 ] && _words="--full" ;;
+	deploy | update)
+		if [ "$_prev" = -C ]; then
+			compopt -o dirnames 2>/dev/null
+			return 0
+		fi
+		_words="-C --yes"
+		;;
+	uninstall) _words="--yes" ;;
+	enable | disable)
+		while IFS= read -r _f; do
+			_f="${_f##*/}"
+			case "$_f" in _*) continue ;; esac
+			_words+=" ${_f%.bash}"
+		done < <(if [ "$_sub" = enable ]; then
+			_myflec_modules "$_dir" --disabled
+		else
+			_myflec_modules "$_dir"
+		fi)
+		;;
+	submodule) [ "$COMP_CWORD" -eq 2 ] && _words="add update" ;;
+	remote) [ "$COMP_CWORD" -eq 2 ] && _words="add rm" ;;
+	add | rm)
+		compopt -o default 2>/dev/null
+		return 0
+		;;
+	keys-restore)
+		compopt -o filenames 2>/dev/null
+		mapfile -t COMPREPLY < <(
+			compgen -f -X '!*.age' -- "$_cur"
+			compgen -d -- "$_cur"
+			compgen -W "--force" -- "$_cur"
+		)
+		return 0
+		;;
+	esac
+	if [ -n "$_words" ]; then
+		mapfile -t COMPREPLY < <(compgen -W "$_words" -- "$_cur")
+	fi
+	return 0
+}
+complete -F _myflec_complete myflec fMyflec
+
 _myflec_update_notice

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Bash completion for `myflec`: subcommands (read from its help, so a new
+  command completes with no change), flags, module names for `enable` and
+  `disable`, files for `add` and `rm`, `.age` archives for `keys-restore`
 - `myflec backup` scans for secrets with gitleaks, when installed: a
   finding in the lines about to be committed stops the backup before the
   commit, with the findings redacted. Removed lines are not scanned, so
