@@ -109,6 +109,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after `myflec init` did not push either
 - `myflec remote add` after a restore dropped the primary push target;
   `myflec remote rm` removed every URL matching the given one as a regex
+- The README backup recipe ("First time") did not work: `myflec add`
+  refused `~/.gitignore`, matched by its own `*`, and silently skipped the
+  files of `~/.bashrc.d` (whitelisting a directory does not whitelist its
+  contents), so the first backup held `.gitconfig` alone; `>` also
+  overwrote an existing `~/.gitignore`. The recipe now appends, whitelists
+  `.gitignore` and the directory contents, says to check that
+  `core.excludesFile` is not `~/.gitignore` (its `*` would hide the new
+  files of every repo), and the bats suite runs it as written. Adding a
+  file later ("Every day") and tracking the keys-backup config failed
+  the same way: they now whitelist each parent directory
 - `myflec status`: the dotfiles line always said `clean`, and the version
   could be newer than the installed one
 - `myflec status`: the date of the last keys archive came from the file
