@@ -1007,13 +1007,15 @@ _myflec_doctor_keys() {
 # them as <file>.myflec-new (not sourced by the loader). Files unknown to the
 # repo (your own modules) are never touched.
 
-# True when $2 (blob id) is a version of repo path $1 in the repo history.
+# True when $2 (blob id) is a version of repo path $1 in the repo history,
+# merge results included: -m shows a merge's diff against each parent (a
+# merge of two changes to one file makes a version no other commit has).
 # grep reads a process substitution, never a pipe: this runs in the user's
 # shell, and under pipefail a grep -q leaving a pipe on its first match
 # kills git (SIGPIPE), which read as "never shipped" once a path history
 # outgrew the pipe buffer.
 _myflec_shipped() {
-	grep -q " $2 " < <(git -C "$_repo" log --format= --raw --no-abbrev -- "$1")
+	grep -q " $2 " < <(git -C "$_repo" log -m --format= --raw --no-abbrev -- "$1")
 }
 
 # Print one section of the update plan: a title with a count, then the
