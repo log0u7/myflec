@@ -38,6 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
   (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`
   (`rustup component add`)
+- **Breaking**: rust: `rustc` and `cargo` are no longer aliased. `rustc`
+  forced `--edition 2021` (outdated, and `rustc --edition 2024` failed with
+  "given more than once"); `cargo` forced `--color always`, which broke
+  `cargo +nightly` (rustup reads `+toolchain` only as the first argument).
+  cargo colors its output on a terminal by itself; set
+  `CARGO_TERM_COLOR=always` to force it
 - **Breaking**: go: MyFlec relies on the distribution's Go or on mise, and
   no longer handles a Go unpacked in `/usr/local/go` (it set `GOROOT` and
   put `/usr/local/go/bin` on `PATH`): put that directory on `PATH` yourself

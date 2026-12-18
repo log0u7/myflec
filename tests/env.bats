@@ -97,3 +97,9 @@ fake_mise() {
     MODULE=nodejs.bash CHECK='echo "$NODE_OPTIONS"' run _in_module
     [ "$output" = --no-warnings ]
 }
+
+@test "rust: rustc and cargo themselves are never aliased" {
+    MODULE=rust.bash CHECK='alias rustc 2>/dev/null || echo "rustc plain"; alias cargo 2>/dev/null || echo "cargo plain"' run _in_module
+    [ "${lines[0]}" = "rustc plain" ]
+    [ "${lines[1]}" = "cargo plain" ]
+}
