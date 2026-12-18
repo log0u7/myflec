@@ -102,6 +102,9 @@ so it never races with a release. When `assets/demo.tape` changes on
 renders that branch's tape), it force-pushes the new GIF to the branch
 `chore/demo-gif`, and its job summary links the pull request to open:
 GITHUB_TOKEN may not open one here. Squash-merge it like any other.
+When that pull request is already open, the workflow's push leaves its
+CI waiting for your approval ("Approve workflows to run" on the pull
+request): approve it, and merge once the checks pass.
 
 ## Testing Your Changes
 
