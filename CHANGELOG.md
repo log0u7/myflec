@@ -42,6 +42,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--modules` lists them, and `MYFLEC_DEBUG=1` names them
 - `MYFLEC_LANG`: the locale `_config.bash` sets (default `fr_FR.UTF-8`,
   only when installed, as before); an empty value keeps the system locale
+- `terraform.bash`: terraform, tofu and terragrunt completion (each binary
+  completes its own command line, as `-install-autocomplete` sets up,
+  without editing `~/.bashrc`); the oh-my-zsh plugin aliases for init,
+  plan, apply, fmt, validate and output: `tfi`, `tfp`, `tfa`, `tff`,
+  `tfv`, `tfo`, then `tti`, `ttp`, `tta`, `ttf`, `ttval`, `tto` for tofu
+  and `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt. No `tf`, `tt` or
+  `tg`: TinyFugue, Treetop and TopGit ship those commands
 - The installer warns when `~/.bashrc` already sources every file of
   `~/.bashrc.d` (stock Fedora and RHEL loop), and README Troubleshooting
   explains the fix; README gains a Requirements section
