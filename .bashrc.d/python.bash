@@ -40,9 +40,10 @@ venv() {
 	python3 -m venv "$1" && echo "Virtual environment '$1' created."
 }
 
-act() {
+# not act: nektos/act, which runs GitHub Actions locally
+venvact() {
 	if [ -z "$1" ]; then
-		echo "Usage: act <env_name>"
+		echo "Usage: venvact <env_name>"
 		return 1
 	fi
 	source "$1/bin/activate" && echo "Activated virtual environment '$1'."
@@ -56,9 +57,15 @@ deact() {
 	fi
 }
 
+# Deletes a virtual environment only: a directory with a pyvenv.cfg (the
+# file venv, virtualenv and uv all write), so that a typo deletes nothing
 venvdel() {
-	if [ -z "$1" ]; then
+	if [ -z "${1:-}" ]; then
 		echo "Usage: venvdel <env_name>"
+		return 1
+	fi
+	if [ ! -f "$1/pyvenv.cfg" ]; then
+		echo "venvdel: '$1' is not a virtual environment (no pyvenv.cfg): nothing deleted" >&2
 		return 1
 	fi
 	rm -rf "$1" && echo "Virtual environment '$1' deleted."
@@ -94,6 +101,6 @@ alias pydebug='python3 -m pdb'   # Start Python debugger
 alias pytime='python3 -m timeit' # Run time performance tests
 
 # Miscellaneous
-alias pydeps='pipdeptree'                    # Show dependency tree
-alias pyclean="find . -name '*.pyc' -delete" # Remove Python cache files
-alias pyshell='python3 -m code'              # Start interactive Python shell
+alias pydeps='pipdeptree'                     # Show dependency tree
+alias pycclean="find . -name '*.pyc' -delete" # Remove Python cache files (not pyclean: Debian's)
+alias pyshell='python3 -m code'               # Start interactive Python shell

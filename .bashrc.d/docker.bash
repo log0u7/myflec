@@ -48,7 +48,7 @@ if _myflec_has docker; then
 	alias drunit='docker run -it'    # Run a container interactively
 
 	# Docker Compose
-	alias dc='docker compose'                # Short alias for docker compose
+	alias dco='docker compose'               # Short alias for docker compose (not dc: the calculator)
 	alias dcu='docker compose up -d'         # Start services in detached mode
 	alias dcd='docker compose down'          # Stop and remove containers
 	alias dcrestart='docker compose restart' # Restart all services
