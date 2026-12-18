@@ -530,6 +530,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Short man pages | `tldr tar` | tldr |
 | Enter a flake's dev shell | `nxd`, `nfu` (update) | nix |
 | Per-directory env | automatic on `cd` | direnv, mise, fnox |
+| Run in the Ruby bundle | `be rspec`, `bi` | bundler |
 
 ### Install
 
@@ -623,6 +624,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
 | `bun.bash` | Bun completion and aliases: `bin` (install), `ba`, `bad` (add, `-d`), `brm` (remove), `brun` (run), `bx` (bunx), `bt` (test); the official installer's `~/.bun/bin` joins `PATH` when bun is not on it |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
+| `ruby.bash` | gem and bundler aliases: `gein`, `geun`, `geli`, `be` (bundle exec), `bi`, `bu`, `bout`; the gem paths stay mise's (or the distribution's) |
 | `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`): `fSshKeygen <email>` generates an Ed25519 key, `fSshKeygen --rsa <email>` adds an RSA 4096 one; an existing key is never overwritten |
 | `vim.bash`, `byobu.bash`, `opencode.bash` | Editor, multiplexer, AI agent env |
 
