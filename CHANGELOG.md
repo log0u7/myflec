@@ -38,6 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `nls` (npm list), `pr` -> `prm` (pnpm remove), `gofmt` -> `gofmtw`
   (`gofmt -w .`), `rustfmt` -> `rustfmtadd` and `clippy` -> `clippyadd`
   (`rustup component add`)
+- **Breaking**: rust: `rustc` and `cargo` are no longer aliased. `rustc`
+  forced `--edition 2021` (outdated, and `rustc --edition 2024` failed with
+  "given more than once"); `cargo` forced `--color always`, which broke
+  `cargo +nightly` (rustup reads `+toolchain` only as the first argument).
+  cargo colors its output on a terminal by itself; set
+  `CARGO_TERM_COLOR=always` to force it
 - **Breaking**: go: MyFlec relies on the distribution's Go or on mise, and
   no longer handles a Go unpacked in `/usr/local/go` (it set `GOROOT` and
   put `/usr/local/go/bin` on `PATH`): put that directory on `PATH` yourself
@@ -59,6 +65,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SECURITY scope and supported versions, issue and PR templates,
   CONTRIBUTING release steps and checks, AGENTS invariants, SSH.md and
   GIT-IDENTITY.md accuracy, README recovery recipes
+- CONTRIBUTING release process: the release commit goes through a pull
+  request, as `main` only takes squash merges; the tag goes on the merge
+  commit, then the tag and `main` go to every forge, GitLab mirror included
+
+### Removed
+
+- NotABug, as a mirror and as a forge: the service is gone. The installer
+  and `myflec deploy`/`update` no longer try it after GitHub and GitLab,
+  deploy no longer checks an SSH identity for it (one warning less per
+  deploy), and the `.ssh/config` template and the docs drop it. A
+  `MYFLEC_URL` pointing at NotABug stops working
 
 ### Fixed
 
@@ -68,6 +85,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that directory if a deploy created it
 - `myflec deploy` without rsync, or with any failed dry run, said "nothing
   to deploy", exited 0 and recorded the version as installed
+- `myflec deploy` and the installer gave `$HOME`, `~/.config` and
+  `~/.bashrc.d` the permissions of their source copy (`rsync -a`): a 0700
+  temp dir, or 0775 from a clone made under umask 002, which left `$HOME`
+  and `~/.config` readable by every user. They now copy files and times
+  only, and keep the permissions of existing directories. Check yours:
+  `ls -ld ~ ~/.config` (Ubuntu creates `$HOME` as 750)
 - `myflec reload` dropped every alias defined before MyFlec (stock
   `~/.bashrc`, `~/.bash_aliases`, yours)
 - `myflec restore`: the next `myflec backup` could not push (no upstream),
@@ -95,6 +118,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as a success, and looked up a bare archive name in `$HOME`
 - bash < 5.2 printed `patsub_replacement: invalid shell option name` at
   every start
+- In a login shell (SSH, `bash -l`), the modules missed the tools of
+  `~/.local/bin` and `~/bin`, mise included, and fell back: the stock
+  Debian/Ubuntu `~/.profile` runs `~/.bashrc` before it adds those
+  directories. The loader now puts them on `PATH` first
 - A preset `CARGO_HOME` or `NODE_OPTIONS` was overwritten
 - nodejs: `NPM_CONFIG_PREFIX=~/.npm-global` was forced even when mise
   manages Node, so `npm install -g` left the mise Node, and

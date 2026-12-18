@@ -98,6 +98,12 @@ fake_mise() {
     [ "$output" = --no-warnings ]
 }
 
+@test "rust: rustc and cargo themselves are never aliased" {
+    MODULE=rust.bash CHECK='alias rustc 2>/dev/null || echo "rustc plain"; alias cargo 2>/dev/null || echo "cargo plain"' run _in_module
+    [ "${lines[0]}" = "rustc plain" ]
+    [ "${lines[1]}" = "cargo plain" ]
+}
+
 # npm stand-in: `npm completion bash` only, the call nodejs.bash makes
 fake_npm() {
     mkdir -p "$TEST_SANDBOX/bin"

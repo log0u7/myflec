@@ -1,8 +1,8 @@
 # ~/.bashrc.d/rust.bash
 
-# Rust and Cargo aliases (always available - resolve via mise shims or system)
-alias rustc='rustc --edition 2021'             # Use Rust 2021 edition by default
-alias cargo='cargo --color always'             # Always show colored output
+# Rust and Cargo aliases (always available - resolve via mise shims or system).
+# rustc and cargo themselves stay unaliased: a forced flag breaks their own
+# (rustc --edition, the rustup override cargo +toolchain).
 alias ca='cargo'                               # Short alias for cargo
 alias cr='cargo run'                           # Build and run the project
 alias cb='cargo build'                         # Compile the project
