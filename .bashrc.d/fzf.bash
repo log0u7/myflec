@@ -3,6 +3,15 @@
 # https://github.com/junegunn/fzf
 
 if _myflec_has fzf; then
+    # Ctrl-R stays atuin's when its module set it up (atuin.bash loads
+    # first): an empty FZF_CTRL_R_COMMAND keeps fzf's key bindings off it,
+    # Ctrl-T and Alt-C stay fzf's. fzf 0.66+ honours it; an older fzf, and
+    # ble.sh's fzf integration (it binds C-r itself), still take Ctrl-R.
+    if declare -F __atuin_history >/dev/null; then
+        # shellcheck disable=SC2034 # read by fzf's key bindings, below
+        FZF_CTRL_R_COMMAND=
+    fi
+
     # Key bindings and completion. Under ble.sh 0.4+ (blesh.bash), its own
     # fzf integration, as ble.sh asks (fzf's scripts clash with its line
     # editor), loaded once the prompt is idle. Otherwise fzf >= 0.48 prints

@@ -105,7 +105,10 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   its hooks. ble.sh attaches at the first prompt (`--attach=prompt`), never
   during the loader; a reload never sources it twice (`BLE_VERSION`), and
   `myflec disable blesh` turns all of it off (`tests/blesh.bats`).
-- fzf Ctrl-R vs atuin Ctrl-R: atuin takes over if both present (last wins).
+- fzf Ctrl-R vs atuin Ctrl-R: atuin keeps it. atuin.bash loads first, then
+  fzf.bash sets an empty `FZF_CTRL_R_COMMAND` when atuin's widget
+  (`__atuin_history`) exists, which fzf 0.66+ honours; an older fzf, and
+  ble.sh's fzf integration, still bind Ctrl-R (`tests/fzf.bats`).
 - `docker.bash` (Docker env and `d*` aliases) stays guarded by docker; the
   zero-install tools have their own modules and run on docker or podman.
   The docker commands they run stay as they were (`tests/podman.bats`).

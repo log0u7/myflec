@@ -629,7 +629,9 @@ expected: `most`, and optionally `docker` or `podman`, `byobu`,
 
 ### Coexistence
 
-- fzf and atuin both bind Ctrl-R: atuin wins, fzf keeps Ctrl-T and Alt-C.
+- fzf and atuin both bind Ctrl-R: atuin keeps it with fzf 0.66 or later
+  (an older fzf takes it, and so does fzf's ble.sh integration); fzf keeps
+  Ctrl-T and Alt-C.
   Atuin up-arrow needs bash-preexec or ble.sh.
 - `cat` is never overridden: use `catp` for bat.
 - `ls` is lsd when lsd is installed, and `lt` shows a tree: `command ls`

@@ -18,7 +18,7 @@
 # stacked on ble.sh, which has its own integration. If no provider is present,
 # atuin is initialized with --disable-up-arrow to degrade gracefully (no
 # keybinding warning at shell startup). If both atuin and fzf are loaded, atuin
-# takes over Ctrl-R (last-loaded wins).
+# keeps Ctrl-R: fzf.bash, loaded later, leaves it alone (fzf 0.66+).
 
 if _myflec_has atuin && [[ $- == *i* ]]; then
     # Source bash-preexec unless a preexec provider is already loaded.
