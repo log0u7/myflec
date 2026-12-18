@@ -38,7 +38,7 @@ shift
 while [ $# -gt 0 ]; do
     case "$1" in
     --rm | -i | -t | -it | -ti | --userns=keep-id) ;;
-    -e | -w | --security-opt) shift ;;
+    -e | -w | --security-opt | --entrypoint) shift ;;
     -v)
         [ -e "${2%%:*}" ] || { echo "Error: statfs ${2%%:*}: no such file or directory" >&2; exit 125; }
         shift
@@ -71,7 +71,7 @@ shift
 while [ $# -gt 0 ]; do
     case "$1" in
     --rm | -i | -t | -it | -ti) ;;
-    -e | -w | -v | --user | --group-add) shift ;;
+    -e | -w | -v | --user | --group-add | --entrypoint) shift ;;
     -*) echo "unknown flag: $1" >&2; exit 125 ;;
     *) break ;;
     esac

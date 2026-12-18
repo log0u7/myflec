@@ -137,14 +137,43 @@ run.
 ## Uninstall
 
 ```bash
+myflec uninstall
+exec bash
+```
+
+`uninstall` lists what it will do, asks, then:
+
+- removes the loader hook from `~/.bashrc`: the exact block the installer
+  added. If that block was edited, or `~/.bashrc` loads MyFlec some other
+  way, it changes nothing and shows the lines to remove by hand;
+- removes from `~/.bashrc.d` the files MyFlec shipped, the modules you
+  changed included (your version goes to the backup), and the
+  `.myflec-new` files that `update` left. Your own modules, files MyFlec
+  never shipped, stay, and so does `~/.bashrc.d` for them;
+- removes the online copy and the completion cache (`~/.cache/myflec`),
+  and the state (`~/.local/state/myflec`).
+
+Before the first change, it copies everything it removes, and
+`~/.bashrc`, under `~/.local/state/myflec-backup/<date>-uninstall/`: a
+failed copy stops it. It never touches your backup repo (`~/.dotfiles`),
+`~/.ssh`, `~/.gitconfig*`, `~/.bash_aliases`, `~/.config` (your settings
+in `~/.config/myflec` included) or the earlier backups. `--yes` skips the
+question. To tell MyFlec's files from yours, it reads the history of
+MyFlec in the online copy, fetched only if it is missing, or in a clone
+given with `-C <clone>` (offline).
+
+Files that `deploy` replaced (for instance `~/.bash_aliases` or
+`~/.config/starship.toml`) stay as `deploy` left them: their previous
+version is under `~/.local/state/myflec-backup/<date>/`, and `uninstall`
+lists it. To reinstall later, see [Install](#install).
+
+Without the `myflec` command, by hand (this also deletes your own modules
+in `~/.bashrc.d`):
+
+```bash
 sed -i '/# include loader/,/^fi$/d' ~/.bashrc   # remove the loader hook
 rm -rf ~/.bashrc.d ~/.cache/myflec ~/.local/state/myflec
 ```
-
-Files that `deploy` replaced (for instance `~/.bash_aliases` or
-`~/.config/starship.toml`) have their previous version under
-`~/.local/state/myflec-backup/<date>/`. Your backup repo (`~/.dotfiles`) is
-left untouched.
 
 ## The myflec command
 
@@ -158,6 +187,7 @@ left untouched.
 | `myflec disable <module>...` | Stop loading tool modules: their files stay, and `update` keeps them current |
 | `myflec deploy [-C repo] [--yes]` | Install everything into `$HOME` (dry run, confirm, backup, checks) |
 | `myflec update [-C repo] [--yes]` | Update `~/.bashrc.d`, keeping your changes |
+| `myflec uninstall [-C repo] [--yes]` | Remove MyFlec (dry run, confirm, backup); your own modules stay |
 | `myflec init <url> [<url>...]` | Create the backup repo, extra URLs become push targets |
 | `myflec add <path>...` | Start tracking files in the backup |
 | `myflec rm <path>...` | Stop tracking files (they stay on disk) |
@@ -527,6 +557,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Query Markdown / YAML / JSON | `mdq`, `yq`, `jq` | mdq, yq, jq |
 | JavaScript packages | `bin`, `ba zod`, `brun dev`, `bx` | bun |
 | Containers | `ctop`, `lazydocker`, `dive` | docker or podman |
+| Kubernetes | `kgp`, `kctx prod`, `kns team` | kubectl, kubectx, kubens |
 | Forges | `gh`, `glab` | GitHub / GitLab CLI |
 | Infrastructure as code | `tfp`, `ttp`, `tgp` (plan) | terraform, tofu, terragrunt |
 | Short man pages | `tldr tar` | tldr |
@@ -540,6 +571,7 @@ Native tools, through [mise](https://mise.jdx.dev/):
 
 ```bash
 mise use -g starship lsd bat ripgrep fd fzf zoxide lazygit gh glab delta atuin direnv tlrc uv
+mise use -g kubectl helm kustomize kubectx kubens  # for Kubernetes work
 mise use -g terraform opentofu terragrunt  # for infrastructure as code
 ```
 
@@ -648,6 +680,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `bat`, `ripgrep`, `fzf` (with fd), `zoxide`, `direnv`, `atuin`, `lazygit`, `delta`, `tldr`, `lsd` | Modern CLI integration |
 | `glow`, `mdq`, `yq`, `jq`, `sherlock`, `ctop`, `dive`, `lazydocker` | Zero-install tools: the native binary, else a Docker or Podman container |
 | `docker.bash` | Docker env and aliases (`d`, `dps`, `dco`...) |
+| `kubernetes.bash` | kubectl, helm and kustomize completion; `k` (completed like kubectl), short kubectl aliases (`kg`, `kgp`, `kaf`, `kl`, `keti`...) and `hin`, `hup`, `hun` for helm; `kctx` and `kns` switch context and namespace, through kubectx and kubens when installed, else `kubectl config` |
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
 | `bun.bash` | Bun completion and aliases: `bin` (install), `ba`, `bad` (add, `-d`), `brm` (remove), `brun` (run), `bx` (bunx), `bt` (test); the official installer's `~/.bun/bin` joins `PATH` when bun is not on it |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
@@ -696,7 +729,7 @@ yourself. Details, bastions, tunnels and multiplexing are in
   `MYFLEC_DEBUG=1 bash -i`. If `myflec` itself is not found, run
   `. ~/.bashrc.d/loader` first: `myflec doctor` then tells what is wrong.
 - **A completion is stale after a tool upgrade**: the completion scripts
-  of npm, gh, glab, mise and fnox are cached in
+  that tools print (npm, gh, glab, mise, fnox, kubectl...) are cached in
   `~/.cache/myflec/completions` (running them at every start cost about
   200 ms) and rebuilt when the tool's binary changes (`myflec doctor`
   lists the stale ones); through a mise shim the path never changes, so
