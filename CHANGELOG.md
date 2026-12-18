@@ -40,6 +40,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The list lives in `~/.config/myflec/disabled`, one name per line; core
   modules always load. `myflec status` counts the disabled modules,
   `--modules` lists them, and `MYFLEC_DEBUG=1` names them
+- `myflec uninstall [-C repo] [--yes]`: removes MyFlec after a dry run and
+  a confirmation. It deletes the loader hook from `~/.bashrc` (only the
+  exact block the installer added: an edited one is refused), the files
+  of `~/.bashrc.d` that MyFlec shipped, changed or not, the `.myflec-new`
+  files, `~/.cache/myflec` and `~/.local/state/myflec`; your own modules
+  stay. All it removes, and `~/.bashrc`, is first copied under
+  `~/.local/state/myflec-backup/<date>-uninstall/`. Your backup repo,
+  `~/.ssh`, `~/.gitconfig*`, `~/.bash_aliases` and `~/.config` are never
+  touched
 - `kubernetes.bash`: kubectl, helm and kustomize completion (cached); `k`
   for kubectl, completed like it; kubectl aliases from the oh-my-zsh
   plugin (`kg`, `kd`, `kaf`, `kapk`, `kdel`, `kl`, `klf`, `keti`, `kpf`,

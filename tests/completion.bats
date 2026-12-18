@@ -51,12 +51,13 @@ complete_words() {
     [ "$(complete_words myflec re)" = "reload remote restore " ]
 }
 
-@test "flags of status, reload, deploy and update" {
+@test "flags of status, reload, deploy, update and uninstall" {
     [ "$(complete_words myflec status "")" = "--modules " ]
     [ "$(complete_words myflec status --modules "")" = "" ]
     [ "$(complete_words myflec reload --)" = "--full " ]
     [ "$(complete_words myflec update "")" = "--yes -C " ]
     [ "$(complete_words myflec deploy --y)" = "--yes " ]
+    [ "$(complete_words myflec uninstall "")" = "--yes -C " ]
 }
 
 @test "disable offers the loaded tool modules, enable the disabled ones" {
