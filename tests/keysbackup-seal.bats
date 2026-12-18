@@ -40,12 +40,13 @@ teardown() {
     local archives=("$HOME"/.local/share/myflec/keys-backup/*.age)
     [ "${#archives[@]}" -eq 1 ]
     [ -f "${archives[0]}" ]
-    # the archive itself reached the bare remote
-    git -C "$TEST_SANDBOX/bare.git" ls-tree -r --name-only main |
-        grep -qxF ".local/share/myflec/keys-backup/${archives[0]##*/}"
+    # the archive itself reached the bare remote (grep -q reads a process
+    # substitution, never a pipe: its early exit races the writer, SC2337)
+    grep -qxF ".local/share/myflec/keys-backup/${archives[0]##*/}" \
+        < <(git -C "$TEST_SANDBOX/bare.git" ls-tree -r --name-only main)
     # the recipient key decrypts it, and it holds the key
-    age -d -i "$XDG_CONFIG_HOME/age/ssh-keys-backup.key" "${archives[0]}" |
-        tar -tzf - | grep -qxF '.ssh/github.com_test_ed25519'
+    grep -qxF '.ssh/github.com_test_ed25519' \
+        < <(age -d -i "$XDG_CONFIG_HOME/age/ssh-keys-backup.key" "${archives[0]}" | tar -tzf -)
 }
 
 @test "keys-restore decrypts an archive into a fresh HOME" {
