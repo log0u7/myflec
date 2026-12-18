@@ -38,7 +38,7 @@ if _myflec_has docker; then
 	alias drmi='docker rmi'                  # Remove an image
 	alias dstart='docker start'              # Start a stopped container
 	alias drestart='docker restart'          # Restart a container
-	alias dprune='docker system prune -f'    # Clean up unused containers, images, networks, volumes
+	alias dprune='docker system prune -f'    # Remove stopped containers, unused networks, dangling images, build cache (keeps volumes)
 
 	# Docker build and run
 	alias dbuild='docker build .'    # Build an image from Dockerfile

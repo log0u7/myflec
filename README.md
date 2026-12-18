@@ -331,6 +331,7 @@ archive is useless without the age private key, which stays off the repo.
    (password manager or paper):
 
    ```bash
+   mkdir -p -m 700 ~/.config/age
    age-keygen -o ~/.config/age/ssh-keys-backup.key
    ```
 
@@ -464,7 +465,7 @@ it refuses to run while `~/.dotfiles` exists.
 Native tools, through [mise](https://mise.jdx.dev/):
 
 ```bash
-mise use -g bat ripgrep fd fzf zoxide lazygit gh glab delta atuin direnv tlrc uv
+mise use -g starship lsd bat ripgrep fd fzf zoxide lazygit gh glab delta atuin direnv tlrc uv
 ```
 
 `glow`, `yq`, `jq`, `mdq`, `ctop`, `lazydocker`, `dive` and `sherlock` need
@@ -477,8 +478,8 @@ no install: they run through Docker on first use (`glow`, `yq`, `jq` and
   results `sherlock` saves in the current directory and the lazydocker
   config (`~/.config/lazydocker`) belong to you, not to root.
 
-Also expected: [starship](https://starship.rs/) (prompt, Nerd Font
-required), `lsd`, `most`, and optionally `docker`, `byobu`,
+[starship](https://starship.rs/), the prompt, needs a Nerd Font. Also
+expected: `most`, and optionally `docker`, `byobu`,
 [fnox](https://fnox.jdx.dev/).
 
 ### Mise and fnox
@@ -502,6 +503,8 @@ required), `lsd`, `most`, and optionally `docker`, `byobu`,
 - fzf and atuin both bind Ctrl-R: atuin wins, fzf keeps Ctrl-T and Alt-C.
   Atuin up-arrow needs bash-preexec or ble.sh.
 - `cat` is never overridden: use `catp` for bat.
+- `ls` is lsd when lsd is installed, and `lt` shows a tree: `command ls`
+  runs the plain one.
 - `GIT_PAGER=delta` is set only when delta is installed.
 - `lgit` (lazygit) and `git lg` (git alias) do not clash.
 

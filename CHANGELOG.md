@@ -75,6 +75,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SECURITY scope and supported versions, issue and PR templates,
   CONTRIBUTING release steps and checks, AGENTS invariants, SSH.md and
   GIT-IDENTITY.md accuracy, README recovery recipes
+- README: `mkdir -m 700 ~/.config/age` before `age-keygen`, which fails
+  without it; starship and lsd join the `mise use -g` line; Coexistence
+  says that `ls` is lsd when installed (`lt`: a tree). A typo in
+  `fnox.toml.example`; the `dprune` comment no longer claims that
+  `docker system prune -f` removes volumes
 - CONTRIBUTING release process: the release commit goes through a pull
   request, as `main` only takes squash merges; the tag goes on the merge
   commit, then the tag and `main` go to every forge, GitLab mirror included
