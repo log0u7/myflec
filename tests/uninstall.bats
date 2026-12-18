@@ -228,6 +228,8 @@ backup_dir() {
     echo "# my module" >"$HOME/.bashrc.d/zz-mine.bash"
     # the online copy (a bare repo, as deploy fetches it) at the installed commit
     git init -q --bare "$XDG_CACHE_HOME/myflec/repo"
+    # a CI checkout is shallow (fetch-depth 1): let the copy take it
+    git -C "$XDG_CACHE_HOME/myflec/repo" config receive.shallowUpdate true
     git -C "$REPO" push -q "$XDG_CACHE_HOME/myflec/repo" HEAD:refs/heads/main
     local _before
     run uninstall --yes
