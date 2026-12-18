@@ -40,6 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The list lives in `~/.config/myflec/disabled`, one name per line; core
   modules always load. `myflec status` counts the disabled modules,
   `--modules` lists them, and `MYFLEC_DEBUG=1` names them
+- `kubernetes.bash`: kubectl, helm and kustomize completion (cached); `k`
+  for kubectl, completed like it; kubectl aliases from the oh-my-zsh
+  plugin (`kg`, `kd`, `kaf`, `kapk`, `kdel`, `kl`, `klf`, `keti`, `kpf`,
+  `kgp`, `kgd`, `kgs`, `kge`) and `hin`, `hup`, `hun` for helm. `kctx` and
+  `kns` list and switch the context and the namespace: kubectx and kubens
+  when installed, else `kubectl config`, with Tab completion of the names
+  (EKS ARNs included)
 - `MYFLEC_LANG`: the locale `_config.bash` sets (default `fr_FR.UTF-8`,
   only when installed, as before); an empty value keeps the system locale
 - `terraform.bash`: terraform, tofu and terragrunt completion (each binary
