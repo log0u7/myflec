@@ -469,6 +469,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Query Markdown / YAML / JSON | `mdq`, `yq`, `jq` | mdq, yq, jq |
 | Containers | `ctop`, `lazydocker`, `dive` | docker or podman |
 | Forges | `gh`, `glab` | GitHub / GitLab CLI |
+| Infrastructure as code | `tfp`, `ttp`, `tgp` (plan) | terraform, tofu, terragrunt |
 | Short man pages | `tldr tar` | tldr |
 | Per-directory env | automatic on `cd` | direnv, mise, fnox |
 
@@ -478,6 +479,7 @@ Native tools, through [mise](https://mise.jdx.dev/):
 
 ```bash
 mise use -g starship lsd bat ripgrep fd fzf zoxide lazygit gh glab delta atuin direnv tlrc uv
+mise use -g terraform opentofu terragrunt  # for infrastructure as code
 ```
 
 `glow`, `yq`, `jq`, `mdq`, `ctop`, `lazydocker`, `dive` and `sherlock` need
@@ -563,6 +565,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `forge-cli.bash` | `gh` and `glab` completion and aliases |
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
 | `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`): `fSshKeygen <email>` generates an Ed25519 key, `fSshKeygen --rsa <email>` adds an RSA 4096 one; an existing key is never overwritten |
+| `terraform.bash` | terraform, tofu and terragrunt complete themselves (nothing runs at startup); `tfi`, `tfp`, `tfa`, `tff`, `tfv`, `tfo` (init, plan, apply, fmt, validate, output), the same in `tt...` for tofu (`ttval`: validate) and `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt |
 | `vim.bash`, `byobu.bash`, `opencode.bash` | Editor, multiplexer, AI agent env |
 
 `.bash_aliases` is sourced by the stock Debian/Ubuntu `.bashrc` and kept
