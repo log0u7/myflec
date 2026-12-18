@@ -196,6 +196,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The glow and mdq container fallbacks could not start: `charmcli/glow:v3`
+  and `yshavit/mdq:v0.10.0` do not exist (glow publishes `v3.1`, mdq
+  `0.10.0`, without a v), and mdq's image runs `./mdq`, relative to `/`,
+  which the `/work` working directory broke: it now runs `/mdq`
 - CI: the tool downloads (gitleaks, actionlint, mise on GitLab, the demo's
   bash-preexec and font) retry on network errors: a runner that briefly
   could not reach github.com failed the gitleaks job with no finding
