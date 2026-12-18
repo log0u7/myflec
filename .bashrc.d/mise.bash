@@ -21,5 +21,5 @@ if _myflec_has mise; then
     alias miw='mise where'
 
     # Completion
-    eval "$(mise completion bash 2>/dev/null)"
+    _myflec_completion mise completion bash
 fi

@@ -99,5 +99,5 @@ fi
 
 # Bash completions for npm (system, NVM or mise-managed alike)
 if _myflec_has npm; then
-	eval "$(npm completion bash 2>/dev/null)"
+	_myflec_completion npm completion
 fi

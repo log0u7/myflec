@@ -104,10 +104,10 @@ fake_mise() {
     [ "${lines[1]}" = "cargo plain" ]
 }
 
-# npm stand-in: `npm completion bash` only, the call nodejs.bash makes
+# npm stand-in: `npm completion` only, the call nodejs.bash makes
 fake_npm() {
     mkdir -p "$TEST_SANDBOX/bin"
-    printf '#!/bin/sh\n[ "$1 $2" = "completion bash" ] || { echo "npm stand-in: unsupported: $*" >&2; exit 2; }\n' >"$TEST_SANDBOX/bin/npm"
+    printf '#!/bin/sh\n[ "$1" = completion ] || { echo "npm stand-in: unsupported: $*" >&2; exit 2; }\n' >"$TEST_SANDBOX/bin/npm"
     chmod +x "$TEST_SANDBOX/bin/npm"
 }
 

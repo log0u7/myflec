@@ -38,6 +38,8 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   - `setup_tool_path` (`_functions.bash`) for every PATH edit;
   - `_myflec_docker_fallback <tool> <image>` (`_functions.bash`) for
     zero-install tools;
+  - `_myflec_completion <tool> <args>` (`_functions.bash`) for every
+    completion script a tool prints (cached, never run at each start);
   - `_myflec_modules` (loader) for module order;
   - `_dot_git` (`_dotfiles.bash`) for every call on the backup repo.
   Apply KISS and YAGNI: one module = one responsibility.

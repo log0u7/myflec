@@ -544,6 +544,11 @@ yourself. Details, bastions, tunnels and multiplexing are in
 
 - **Startup is silent, a module seems missing**: `myflec status`, then
   `MYFLEC_DEBUG=1 bash -i`.
+- **A completion is stale after a tool upgrade**: the completion scripts
+  of npm, gh, glab, mise and fnox are cached in
+  `~/.cache/myflec/completions` (running them at every start cost about
+  200 ms) and rebuilt when the tool's binary changes; through a mise shim
+  the path never changes, so `rm -r ~/.cache/myflec/completions`.
 - **vim fails with `No module named '_contextvars'`**: `PYTHONHOME` points
   to a mise or pyenv tree. `python.bash` unsets it in the shell; for vim,
   add `call setenv('PYTHONHOME', v:null)` to `~/.vim/vimrc`.

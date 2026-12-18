@@ -57,6 +57,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The recovery README of the backup repo is embedded in `_dotfiles.bash`:
   deploy no longer writes `~/dotfiles-README.md` (delete it if present)
 - `dot` is usable right after `myflec init` or `myflec restore`
+- Shell start about 200 ms faster (module load measured from ~270 ms to
+  ~55 ms): the completion scripts of npm, gh, glab, mise and fnox are
+  cached in `~/.cache/myflec/completions`, rebuilt when the tool's
+  binary changes
 - SSH templates (`.ssh/config.d`, SSH.md): no `ForwardAgent` on the
   bastions (ProxyJump never needs it, and a forwarded agent lets anyone
   with root on the bastion use your keys); `ControlPath ~/.ssh/cm-%C`, a
