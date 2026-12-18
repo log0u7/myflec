@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The installer warns when `~/.bashrc` already sources every file of
   `~/.bashrc.d` (stock Fedora and RHEL loop), and README Troubleshooting
   explains the fix; README gains a Requirements section
+- `ruby.bash`: the oh-my-zsh ruby and bundler plugin aliases, `gein`,
+  `geun`, `geli` for gem and `be` (bundle exec), `bi`, `bu`, `bout` for
+  bundler. No GEM_HOME (mise or the distribution owns the gem paths), no
+  completion (gem and bundle print none), no Rails aliases (rails has
+  its own short commands, and `rc`, `rs`, `rt`, `rr` are real commands)
 - `.ssh/config.d/work`: the `app.internal.lab` (ProxyJump), `socks5` and
   `tunnel-app` examples SSH.md documents
 - CI: gitleaks scans the whole history; the bats suite also runs on GitLab
