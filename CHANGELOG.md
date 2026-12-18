@@ -144,6 +144,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `myflec status`: the date of the last keys archive came from the file
   time, so after a restore every archive looked sealed that day; it now
   comes from the archive name
+- `myflec update` refused to run over unsaved changes in the backup of
+  `~/.bashrc.d` only from `$HOME` itself, and missed a change staged with
+  `myflec add` but not backed up: from any other directory, or for a
+  staged change, it went on (never overwriting a file it did not ship).
+  It now checks against the last backup, from anywhere
 - `myflec update` in a shell with `pipefail` set: once a module's history
   outgrew a pipe buffer, a version the repo shipped could pass for a local
   change (kept, with a `<file>.myflec-new`) or block the update as unsaved

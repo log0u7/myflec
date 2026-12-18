@@ -599,11 +599,16 @@ _myflec_update_list() {
 # Shipped versions (e.g. left by a previous update) need no saving.
 _myflec_update_unsaved() {
 	[ -d "$_DOTFILES_DIR" ] || return 0
-	local _path _out=""
+	local _path _out="" _base=HEAD
+	# Changed since the last backup, staged (myflec add) or not, wherever
+	# update runs from: diff the work tree against HEAD (the empty tree
+	# before the first backup), pathspec anchored at the top ($HOME).
+	_dot_git rev-parse -q --verify HEAD >/dev/null ||
+		_base="$(_dot_git hash-object -t tree /dev/null)"
 	while IFS= read -r _path; do
 		[ -f "$HOME/$_path" ] || continue
 		_myflec_shipped "$_path" "$(git hash-object "$HOME/$_path")" || _out+="${_path#.bashrc.d/} "
-	done < <(_dot_git diff --name-only -- .bashrc.d 2>/dev/null)
+	done < <(_dot_git diff --name-only "$_base" -- ':/.bashrc.d' 2>/dev/null)
 	printf '%s' "${_out% }"
 }
 
@@ -730,7 +735,7 @@ _myflec_update() {
 	_myflec_record
 
 	echo "myflec update: done. Open a new shell (exec bash) to load it."
-	if [ -d "$_DOTFILES_DIR" ] && [ -n "$(_dot_git status --porcelain -- .bashrc.d 2>/dev/null)" ]; then
+	if [ -d "$_DOTFILES_DIR" ] && [ -n "$(_dot_git status --porcelain -- ':/.bashrc.d' 2>/dev/null)" ]; then
 		echo "Your backup tracks ~/.bashrc.d: save this update with myflec backup."
 	fi
 	[ ${#_keep[@]} -gt 0 ] && echo "Merge your changes with the .myflec-new files, then delete them."
