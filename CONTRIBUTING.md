@@ -101,10 +101,10 @@ so it never races with a release. When `assets/demo.tape` changes on
 `main`, or when run by hand (`gh workflow run demo.yml --ref <branch>`
 renders that branch's tape), it force-pushes the new GIF to the branch
 `chore/demo-gif`, and its job summary links the pull request to open:
-GITHUB_TOKEN may not open one here. Squash-merge it like any other.
-When that pull request is already open, the workflow's push leaves its
-CI waiting for your approval ("Approve workflows to run" on the pull
-request): approve it, and merge once the checks pass.
+GITHUB_TOKEN may not open one here. It changes the GIF alone, so it runs
+no CI (`paths-ignore` in `lint.yml`): otherwise each new push of the
+workflow to it, made with GITHUB_TOKEN, would wait for your approval
+("Approve workflows to run"). Look at the GIF, then squash-merge it.
 
 ## Testing Your Changes
 
