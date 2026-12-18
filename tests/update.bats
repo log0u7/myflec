@@ -172,7 +172,6 @@ assert_refused() {
 }
 
 @test "update: refuses from a subdirectory of ~ too" {
-    skip "known bug: _myflec_update_unsaved gives git the pathspec .bashrc.d, resolved against the current directory: from a subdirectory of ~ it sees no change and update goes on"
     unsaved_change
     mkdir "$HOME/projects"
     cd "$HOME/projects" || return 1
@@ -181,7 +180,6 @@ assert_refused() {
 }
 
 @test "update: refuses while the change is only staged (myflec add)" {
-    skip "known bug: _myflec_update_unsaved compares the work tree with the index (git diff): a change staged by myflec add, never committed by myflec backup, goes unseen"
     unsaved_change
     cd "$HOME" || return 1
     fMyflec add .bashrc.d/b.bash
