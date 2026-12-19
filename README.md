@@ -120,9 +120,9 @@ run `myflec backup` afterwards.
 The check never slows your shell down: a new interactive shell only reads a
 local file, and at most once a day a background job fetches MyFlec to count
 the changes to the modules. The result shows up in the next shell, so a
-release made after the day's check shows up the next day; `myflec status`
-says when the check ran, and `myflec update` always fetches the latest
-version. Nothing is ever installed without `myflec update`.
+release made after the day's check shows up the next day. `myflec status`
+and `myflec update` do not wait: they ask the mirrors at once (about a
+second). Nothing is ever installed without `myflec update`.
 
 ### Settings
 
@@ -216,7 +216,7 @@ padded, values read-only):
 ```text
 MyFlec v0.11.0 (~/.bashrc.d)
 
-update          up to date (checked 09:44)
+update          up to date
 modules         43 (7 cores, 36 tools)
 aliases         224 defined
 agent           platform agent (SSH_AUTH_SOCK kept)
@@ -226,11 +226,12 @@ keysbackup      2 archives (last 2026-12-16)
 
 - First line: the installed version (`git describe` of the installed
   commit, e.g. `v0.11.0-3-g1a2b3c4` between releases).
-- `update`: what the last update check found for the installed version:
-  `up to date (checked 09:44)` (a date when it is older than today), or the
-  pending change count with the exact command to run. `not checked yet`
-  when no check covers the installed version: `myflec update` checks
-  online at once.
+- `update`: `status` asks the mirrors now: `up to date`, or the pending
+  change count with the exact command to run. Offline, the last check of
+  the installed version and when it ran (`up to date (checked 09:44,
+  offline)`, a date when older than today), or `unknown (no mirror
+  reachable)`. `check off` with `MYFLEC_NO_UPDATE_CHECK`, `CI` or
+  `MYFLEC_REPO`.
 - `aliases`: the aliases MyFlec defines (yours are not counted).
 - `agent`: the wiring the cascade resolved - `platform agent
   (SSH_AUTH_SOCK kept)`, `systemd socket`, `keychain` or `none` (see

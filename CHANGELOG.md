@@ -9,13 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `myflec status` said `up to date` after an update, until the next day:
-  the last update check covered the version installed before, and status
-  read "no check" as "up to date". `myflec update` and `myflec deploy` now
-  record the version they install as checked (from a local clone, the
-  next shell checks again), and status says when the check ran
-  (`up to date (checked 09:44)`), `not checked yet` when no check covers
-  the installed version, and `unknown` before the first deploy or update
+- `myflec status` said `up to date` while a newer version was out: it
+  only read the daily background check, which could predate the release
+  or cover the version installed before an update (and status read "no
+  check" as "up to date"). Status now asks the mirrors itself, about a
+  second; offline it shows the last check of the installed version and
+  its date, or `unknown`. `myflec update` and `myflec deploy` also record
+  the version they install as checked (from a local clone, the next shell
+  checks again), so the startup notice no longer waits a day
 
 ## [0.11.0] - 2026-12-19
 

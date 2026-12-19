@@ -274,21 +274,31 @@ _myflec_status() {
 	local _f _name _kind _core=0 _tools=0
 	local _total_aliases=${#_MYFLEC_ALIASES[@]}
 
-	# update: the installed commit vs the background update check, which
-	# runs at most once a day: say when, and never claim "up to date"
-	# without a check of the installed version
-	local _base _version _pending _checked _update
+	# update: status asks the mirrors now (the update check, run in the
+	# foreground: a second or so), so it always tells whether a newer
+	# version exists. Offline, it shows the last check and says when.
+	local _base _version _pending _checked _update _online=0 _last
 	_myflec_installed
+	if [ -n "$_base" ] && [ -z "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ]; then
+		_last="$_checked" # an offline attempt touches the file: keep the date
+		(_myflec_update_check "$_base" "${XDG_STATE_HOME:-$HOME/.local/state}/myflec/update-check") \
+			</dev/null >/dev/null 2>&1 && _online=1
+		_myflec_installed
+		[ "$_online" -eq 1 ] || _checked="$_last"
+	fi
 	if [ -z "$_base" ]; then
 		_update="unknown, run: myflec update"
-	elif [ "${_pending:-0}" -gt 0 ]; then
-		_update="$_pending change(s) available, run: myflec update"
-	elif [ -n "$_pending" ]; then
-		_update="up to date (checked ${_checked:-?})"
-	elif [ -n "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ]; then
+	elif [ -n "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ] && [ -z "$_pending" ]; then
 		_update="check off, run: myflec update"
+	elif [ -z "$_pending" ]; then
+		_update="unknown (no mirror reachable)"
 	else
-		_update="not checked yet, run: myflec update"
+		if [ "$_pending" -gt 0 ]; then
+			_update="$_pending change(s) available, run: myflec update"
+		else
+			_update="up to date"
+		fi
+		[ "$_online" -eq 1 ] || _update+=" (checked ${_checked:-?}, offline)"
 	fi
 
 	# agent: the cascade resolution (ssh.bash)
@@ -1574,10 +1584,15 @@ _myflec_update_check() {
 			_n="$(git -C "$_repo" rev-list --count --no-merges "$_base..HEAD" -- .bashrc.d)"
 		printf '%s %s %s\n' "$_base" "$(git -C "$_repo" rev-parse HEAD)" "${_n:-0}" >"$_out.tmp" &&
 			mv "$_out.tmp" "$_out"
-	elif [ -f "$_out" ]; then
-		touch "$_out" # offline: retry tomorrow, keep the last known result
 	else
-		printf '%s %s 0\n' "$_base" "$_base" >"$_out"
+		# offline: retry tomorrow, keep the last known result; with none,
+		# record a count of -1, which no reader takes for a result
+		if [ -f "$_out" ]; then
+			touch "$_out"
+		else
+			printf '%s %s -1\n' "$_base" "$_base" >"$_out"
+		fi
+		return 1
 	fi
 }
 
