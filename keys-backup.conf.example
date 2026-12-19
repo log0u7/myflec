@@ -4,8 +4,8 @@
 
 # age public key of the archive recipient. Generate a DEDICATED keypair
 # for the backup (age-keygen) and keep the private key file out of the
-# machine it protects (password manager or paper). Do not reuse a key
-# already shared with a project.
+# machine it protects: the cross-host key exchange (see DR.md) provides
+# that off-machine copy. Do not reuse a key already shared with a project.
 KEYSBACKUP_RECIPIENT="age1replace-with-your-public-key0000000000000000000000000000"
 
 # Directory of the archive inside $HOME (absolute, or relative to $HOME).

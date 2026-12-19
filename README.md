@@ -307,6 +307,10 @@ hook, new shells have no `myflec` command: load it by hand with
 
 ## Backup and restore
 
+Disaster recovery (a lost machine, the cross-host exchange of the age
+decryption keys, the per-machine repo convention) is documented in
+[DR.md](DR.md).
+
 `deploy` installs MyFlec. Backup versions **your own** live configuration,
 in a private repo distinct from MyFlec.
 

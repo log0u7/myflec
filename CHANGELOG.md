@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- DR.md: disaster recovery reference - the per-machine dotfiles repo
+  convention (dotfiles-<hostname>), the per-machine age keypair, and the
+  cross-host exchange of the decryption keys (each machine holds the
+  other's key sealed to its own recipient). Whitelisted in .gitignore
+  and excluded from the rsync deploy; README links to it. Covers the
+  recovery tiers by fleet size (one machine: the password manager plus
+  the one-line paper fallback; two: the cross-host exchange plus the
+  residual insurance; three to five: the Raft-style quorum and the
+  Shamir k-of-n tradeoff), the annual restore drill, and the age
+  no-revocation trap.
+
+
 ## [0.12.1] - 2026-12-19
 
 ### Fixed
