@@ -24,8 +24,8 @@ body:
     id: version
     attributes:
       label: Version reviewed
-      description: Example `0.10.0`
-      placeholder: 0.10.0
+      description: Example `0.11.0`
+      placeholder: 0.11.0
     validations:
       required: true
 

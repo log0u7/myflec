@@ -212,7 +212,7 @@ and `disable`, files for `add` and `rm`, `.age` archives for `keys-restore`.
 padded, values read-only):
 
 ```text
-MyFlec v0.10.0 (~/.bashrc.d)
+MyFlec v0.11.0 (~/.bashrc.d)
 
 update          up to date
 modules         43 (7 cores, 36 tools)
@@ -223,7 +223,7 @@ keysbackup      2 archives (last 2026-12-16)
 ```
 
 - First line: the installed version (`git describe` of the installed
-  commit, e.g. `v0.10.0-3-g1a2b3c4` between releases).
+  commit, e.g. `v0.11.0-3-g1a2b3c4` between releases).
 - `update`: `up to date`, or the pending change count with the exact
   command to run.
 - `aliases`: the aliases MyFlec defines (yours are not counted).
@@ -252,7 +252,7 @@ is cleaner).
 MyFlec doctor (~/.bashrc.d)
 
 OK    hook            ~/.bashrc sources the loader
-WARN  version         v0.10.0, 3 change(s) available: myflec update
+WARN  version         v0.11.0, 3 change(s) available: myflec update
 OK    modules         the loader and 43 modules pass bash -n
 INFO  disabled        opencode
 OK    tools           43 of 46 optional tools found
