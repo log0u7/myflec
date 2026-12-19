@@ -18,7 +18,6 @@ teardown() {
 # $1 (bash-completion, say), then run $2
 _in_module() {
     PATH="$TEST_SANDBOX/bin" "$BASH" --norc --noprofile -c '
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
         . "$REPO/.bashrc.d/_functions.bash"
         '"$1"'
         . "$REPO/.bashrc.d/nix.bash"
@@ -46,7 +45,6 @@ fake_profile_completion() {
     fake_profile_completion "$HOME/.nix-profile"
     run "$BASH" --norc --noprofile -c '
         PATH="$1"
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
         _init_completion() { :; }
         . "$REPO/.bashrc.d/_functions.bash"
         before="$(alias -p; complete -p; declare -F)"

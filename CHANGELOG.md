@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `myflec status` reads the module list once (no fork per module), and
+  the disabled list, age and tar checks of keys-backup and restore each
+  have a single implementation. bats suite: 212 tests (the per-module
+  "silent without its tools" tests of bun, kubernetes, ruby and terraform
+  fold into the one that covers every module; new: blanks in the disabled
+  list, tar required by keys-restore)
+
 ## [0.12.0] - 2026-12-19
 
 ### Added

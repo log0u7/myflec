@@ -23,7 +23,6 @@ teardown() {
 # Source kubernetes.bash in a clean bash, then run $1
 _in_module() {
     PATH="$TEST_SANDBOX/bin:$TEST_SANDBOX/core" "$BASH" --norc --noprofile -c '
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
         . "$REPO/.bashrc.d/_functions.bash"
         . "$REPO/.bashrc.d/kubernetes.bash"
         '"$1" 2>&1
@@ -76,18 +75,6 @@ fake_unrun() {
     printf '#!/bin/sh\necho "%s stand-in: not run while loading: $*" >&2\nexit 2\n' "$1" \
         >"$TEST_SANDBOX/bin/$1"
     chmod +x "$TEST_SANDBOX/bin/$1"
-}
-
-@test "kubernetes: without kubectl, helm and kustomize, it is silent and defines nothing" {
-    run "$BASH" --norc --noprofile -c '
-        PATH="$1"
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
-        . "$REPO/.bashrc.d/_functions.bash"
-        before="$(alias -p; complete -p; declare -F)"
-        . "$REPO/.bashrc.d/kubernetes.bash"
-        [ "$before" = "$(alias -p; complete -p; declare -F)" ] && echo unchanged
-    ' _ "$TEST_SANDBOX/bin:$TEST_SANDBOX/core"
-    [ "$output" = unchanged ]
 }
 
 @test "kubernetes: kubectl's completion is cached, and k completes like kubectl" {

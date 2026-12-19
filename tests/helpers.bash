@@ -29,6 +29,15 @@ sandbox_git() {
 _MYFLEC_HELPERS_ONLY=1 . "$REPO/.bashrc.d/loader"
 export -f _myflec_has _myflec_path
 
+# A ~/.bashrc.d of the loader, _myflec.bash and two tool modules, alpha and
+# beta, each defining an alias of its name
+sandbox_modules() {
+    mkdir -p "$HOME/.bashrc.d"
+    cp "$REPO/.bashrc.d/loader" "$REPO/.bashrc.d/_myflec.bash" "$HOME/.bashrc.d/"
+    printf '%s\n' "alias alpha='echo alpha'" >"$HOME/.bashrc.d/alpha.bash"
+    printf '%s\n' "alias beta='echo beta'" >"$HOME/.bashrc.d/beta.bash"
+}
+
 # Create a unix socket file at $1 (skips the test without python3).
 make_socket() {
     [ -n "$PYTHON3" ] || skip "python3 unavailable: cannot create a unix socket file"

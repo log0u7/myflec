@@ -17,7 +17,8 @@ teardown() {
     rm -rf "$TEST_SANDBOX"
 }
 
-@test "status: the version is the installed commit's, not the cache's" {
+# v9.9.9 installed, from an online cache whose HEAD went on to v10.0.0
+_installed_v999() {
     local _src="$TEST_SANDBOX/src" _installed
     git init -q "$_src"
     git -C "$_src" commit -q --allow-empty -m one
@@ -28,6 +29,10 @@ teardown() {
     git clone -q --bare "$_src" "$XDG_CACHE_HOME/myflec/repo"
     mkdir -p "$XDG_STATE_HOME/myflec"
     echo "$_installed" >"$XDG_STATE_HOME/myflec/deployed"
+}
+
+@test "status: the version is the installed commit's, not the cache's" {
+    _installed_v999
     run fMyflec status
     [ "${lines[0]}" = "MyFlec v9.9.9 (~/.bashrc.d)" ]
 }
@@ -117,15 +122,7 @@ _upstream_one_change_ahead() {
 }
 
 @test "version: the installed version, offline, as status names it" {
-    local _src="$TEST_SANDBOX/src" _installed
-    git init -q "$_src"
-    git -C "$_src" commit -q --allow-empty -m one
-    git -C "$_src" tag -a v9.9.9 -m v9.9.9
-    _installed="$(git -C "$_src" rev-parse HEAD)"
-    git -C "$_src" commit -q --allow-empty -m two
-    git clone -q --bare "$_src" "$XDG_CACHE_HOME/myflec/repo"
-    mkdir -p "$XDG_STATE_HOME/myflec"
-    echo "$_installed" >"$XDG_STATE_HOME/myflec/deployed"
+    _installed_v999
     # no mirror is asked: an unreachable one changes nothing
     MYFLEC_URL="$TEST_SANDBOX/nowhere.git" run fMyflec version
     [ "$status" -eq 0 ]

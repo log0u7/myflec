@@ -34,6 +34,14 @@ _myflec_disabled_path() {
     _myflec_path "$1" config myflec/disabled
 }
 
+# A line of the disabled list as a module name: sets the variable named $1
+# to line $2 without its comment and blanks (empty for a comment or a
+# blank line). The single parser of that list.
+_myflec_list_name() {
+    local _n="${2%%#*}"
+    printf -v "$1" '%s' "${_n//[[:space:]]/}"
+}
+
 # Print module paths in load order: core (_*.bash) then tools, each
 # alphabetical, minus the tool modules disabled with myflec disable (core
 # modules always load). --all: every module; --disabled: only the disabled
@@ -43,8 +51,7 @@ _myflec_modules() {
     _myflec_disabled_path _list
     if [ "$_mode" != --all ] && [ -r "$_list" ]; then
         while IFS= read -r _line || [ -n "$_line" ]; do
-            _line="${_line%%#*}"
-            _line="${_line//[[:space:]]/}"
+            _myflec_list_name _line "$_line"
             [ -n "$_line" ] && _off+="$_line "
         done <"$_list"
     fi
@@ -81,7 +88,8 @@ _myflec_load() {
     source "$_f"
     if [ -n "${MYFLEC_DEBUG:-}" ]; then
         local _name
-        _name="$(basename "$_f" .bash)"
+        _name="${_f##*/}"
+        _name="${_name%.bash}"
         _name="${_name#_}"
         echo "$_myflec_ok ${_name} configuration loaded"
     fi

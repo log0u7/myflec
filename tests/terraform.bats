@@ -22,7 +22,6 @@ teardown() {
 _in_module() {
     cd "$TEST_SANDBOX/proj" || return
     PATH="$TEST_SANDBOX/bin" "$BASH" --norc --noprofile -c '
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
         . "$REPO/.bashrc.d/_functions.bash"
         . "$REPO/.bashrc.d/terraform.bash"
         '"$1" 2>&1
@@ -47,18 +46,6 @@ lock_from() {
     mkdir -p "$1"
     printf 'provider "%s/hashicorp/null" {\n  version = "3.2.3"\n}\n' "$2" \
         >"$1/.terraform.lock.hcl"
-}
-
-@test "terraform: without terraform, tofu and terragrunt, it is silent and defines nothing" {
-    run "$BASH" --norc --noprofile -c '
-        PATH="$1"
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
-        . "$REPO/.bashrc.d/_functions.bash"
-        before="$(alias -p; complete -p; declare -F)"
-        . "$REPO/.bashrc.d/terraform.bash"
-        [ "$before" = "$(alias -p; complete -p; declare -F)" ] && echo unchanged
-    ' _ "$TEST_SANDBOX/bin"
-    [ "$output" = unchanged ]
 }
 
 @test "terraform: completes itself through its binary; the tf aliases run it" {

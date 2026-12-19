@@ -23,7 +23,6 @@ teardown() {
 # Load atuin.bash in an interactive shell; $1: code run before it
 _load_atuin() {
     PATH="$TEST_SANDBOX/bin:$PATH" bash --norc --noprofile -i -c "
-        _myflec_has() { command -v \"\$1\" >/dev/null 2>&1; }
         $1
         . \"\$REPO/.bashrc.d/atuin.bash\"
         echo \"preexec=\${FAKE_PREEXEC:-no} args=\$ATUIN_ARGS\"" 2>/dev/null

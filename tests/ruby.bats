@@ -18,7 +18,6 @@ teardown() {
 # ruby of the host stays out), then run $1
 _in_module() {
     PATH="$TEST_SANDBOX/bin" "$BASH" --norc --noprofile -c '
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
         . "$REPO/.bashrc.d/_functions.bash"
         . "$REPO/.bashrc.d/ruby.bash"
         '"$1" 2>&1
@@ -29,18 +28,6 @@ fake_unrun() {
     printf '#!/bin/sh\necho "%s stand-in: not run while loading: $*" >&2\nexit 2\n' "$1" \
         >"$TEST_SANDBOX/bin/$1"
     chmod +x "$TEST_SANDBOX/bin/$1"
-}
-
-@test "ruby: without gem and bundle, it is silent and defines nothing" {
-    run "$BASH" --norc --noprofile -c '
-        PATH="$1"
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
-        . "$REPO/.bashrc.d/_functions.bash"
-        before="$(alias -p; complete -p; declare -F)"
-        . "$REPO/.bashrc.d/ruby.bash"
-        [ "$before" = "$(alias -p; complete -p; declare -F)" ] && echo unchanged
-    ' _ "$TEST_SANDBOX/bin"
-    [ "$output" = unchanged ]
 }
 
 @test "ruby: gem gets its aliases, bundle's wait for bundle" {
