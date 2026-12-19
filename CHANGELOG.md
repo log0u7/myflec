@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-19
+
 ### Fixed
 
 - `myflec version` and `myflec doctor` went online when the installed
@@ -19,10 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `myflec status` reads the module list once (no fork per module), and
   the disabled list, age and tar checks of keys-backup and restore each
-  have a single implementation. bats suite: 212 tests (the per-module
+  have a single implementation. bats suite: 213 tests (the per-module
   "silent without its tools" tests of bun, kubernetes, ruby and terraform
   fold into the one that covers every module; new: blanks in the disabled
   list, tar required by keys-restore)
+- The demo GIF shows `myflec version` and the update line of `myflec
+  status` (the demo shell unsets `CI`, which turns the check off)
+- CONTRIBUTING release process: the last step publishes the GitHub
+  release of the tag, its notes the version's CHANGELOG section; the
+  releases missing for v0.1.0 to v0.6.0, v0.8.0 and v0.10.0 to v0.12.0
+  are published
 
 ## [0.12.0] - 2026-12-19
 
@@ -758,7 +766,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git identities and searchhost function
 - Various typos
 
-[Unreleased]: https://github.com/log0u7/myflec/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/log0u7/myflec/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/log0u7/myflec/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/log0u7/myflec/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/log0u7/myflec/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/log0u7/myflec/compare/v0.9.1...v0.10.0
