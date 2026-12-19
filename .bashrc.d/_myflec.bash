@@ -282,14 +282,17 @@ _myflec_installed() {
 # git describe of $_base by the online cache, else by the local clone (the
 # cache HEAD may be newer than what is installed), else its short hash
 _myflec_describe() {
-	local _src
+	local _src _cache _history
 	_version=""
-	local _cache
 	_myflec_path _cache cache myflec/repo
 	for _src in "$_cache" "${MYFLEC_REPO:-}"; do
-		if [ -n "$_src" ] && [ -d "$_src" ]; then
-			_version=$(git -C "$_src" describe --tags "$_base" 2>/dev/null) && break
-		fi
+		[ -n "$_src" ] && [ -d "$_src" ] || continue
+		# offline: in the partial clone of the cache, git fetches a commit
+		# it lacks on first use; describe only one its history holds (no
+		# pipe: a grep -q would cut rev-list short under pipefail)
+		_history=$'\n'"$(git -C "$_src" rev-list --all 2>/dev/null)"$'\n'
+		[[ $_history == *$'\n'"$_base"$'\n'* ]] || continue
+		_version=$(git -C "$_src" describe --tags "$_base" 2>/dev/null) && break
 	done
 	[ -n "$_version" ] || _version="${_base:0:7}"
 }
