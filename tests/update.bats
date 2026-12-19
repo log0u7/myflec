@@ -154,6 +154,27 @@ update_from_clone() {
     [ "$(cat "$XDG_STATE_HOME/myflec/deployed")" = "$V2" ]
 }
 
+@test "update: online, the new version is checked now; from a clone, the next shell checks" {
+    make_upstream
+    install_v1
+    # the last check ran on the version before (v1), 9 changes behind
+    echo "$V1 $V1 9" >"$XDG_STATE_HOME/myflec/update-check"
+    push_v2
+    # shellcheck disable=SC2016 # expanded by the child shell
+    run setsid -w bash -c '. "$1/.bashrc.d/_dotfiles.bash" && . "$1/.bashrc.d/_myflec.bash" &&
+        MYFLEC_URL="$2" fMyflec update --yes' _ "$REPO" "$UPSTREAM" </dev/null
+    [ "$status" -eq 0 ]
+    [ "$(cat "$XDG_STATE_HOME/myflec/deployed")" = "$V2" ]
+    [ "$(cat "$XDG_STATE_HOME/myflec/update-check")" = "$V2 $V2 0" ]
+    # from a local clone, HEAD may lag behind upstream: no claim is kept
+    echo "# a v3" >"$DEV/.bashrc.d/a.bash"
+    git -C "$DEV" commit -qam v3
+    git -C "$DEV" push -q "$UPSTREAM" main
+    run update_from_clone
+    [ "$status" -eq 0 ]
+    [ ! -e "$XDG_STATE_HOME/myflec/update-check" ]
+}
+
 # v1 live and saved in the user's backup repo (myflec init, add, backup),
 # upstream at v2, then a change to b.bash that the backup lacks. The live
 # modules are copied to $TEST_SANDBOX/before.

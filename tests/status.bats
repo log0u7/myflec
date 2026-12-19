@@ -59,3 +59,36 @@ teardown() {
     run fMyflec status
     [[ "$output" == *"2 archives (last 2025-03-15)"* ]]
 }
+
+# The installed commit, and an update check of $1 (base) finding $2 changes
+_installed_with_check() {
+    mkdir -p "$XDG_STATE_HOME/myflec"
+    echo 1111111111111111111111111111111111111111 >"$XDG_STATE_HOME/myflec/deployed"
+    echo "$1 2222222222222222222222222222222222222222 $2" >"$XDG_STATE_HOME/myflec/update-check"
+}
+
+@test "status: up to date only with a check of the installed version, and says when" {
+    unset MYFLEC_NO_UPDATE_CHECK CI MYFLEC_REPO
+    _installed_with_check 1111111111111111111111111111111111111111 0
+    run fMyflec status
+    [ "${lines[1]}" = "update          up to date (checked $(date +%H:%M))" ]
+    touch -d 2026-01-02T10:00 "$XDG_STATE_HOME/myflec/update-check"
+    run fMyflec status
+    [ "${lines[1]}" = "update          up to date (checked 2026-01-02)" ]
+    _installed_with_check 1111111111111111111111111111111111111111 3
+    run fMyflec status
+    [ "${lines[1]}" = "update          3 change(s) available, run: myflec update" ]
+}
+
+@test "status: a check of an older version says nothing of the installed one" {
+    unset MYFLEC_NO_UPDATE_CHECK CI MYFLEC_REPO
+    # checked from the version before, then updated: no claim either way
+    _installed_with_check 3333333333333333333333333333333333333333 0
+    run fMyflec status
+    [ "${lines[1]}" = "update          not checked yet, run: myflec update" ]
+    MYFLEC_NO_UPDATE_CHECK=1 run fMyflec status
+    [ "${lines[1]}" = "update          check off, run: myflec update" ]
+    rm "$XDG_STATE_HOME/myflec/deployed"
+    run fMyflec status
+    [ "${lines[1]}" = "update          unknown, run: myflec update" ]
+}
