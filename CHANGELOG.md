@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- DR.md: disaster recovery reference - the per-machine dotfiles repo
+  convention (dotfiles-<hostname>), the per-machine age keypair, and the
+  cross-host exchange of the decryption keys (each machine holds the
+  other's key sealed to its own recipient). Whitelisted in .gitignore
+  and excluded from the rsync deploy; README links to it.
+
+
 ## [0.12.1] - 2026-12-19
 
 ### Fixed

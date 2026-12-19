@@ -1,0 +1,89 @@
+# Disaster recovery: host keys and dotfiles
+
+Reference for recovering a machine's secrets and configuration when the
+machine (or its disk) is lost. Covers the per-machine dotfiles repo
+convention and the cross-host exchange of the age decryption keys.
+
+## Purpose
+
+MyFlec backs up two things per machine: the configuration (a git bare
+repo at ~/.dotfiles, pushed to one or more forges) and the SSH private
+keys (age-sealed archives, committed to the same repo). Both backups
+are useless if the only copy of the age decryption key dies with the
+machine. The cross-host exchange below removes that single point of
+failure: each machine holds the other's decryption key, sealed to its
+own recipient.
+
+## Per-machine dotfiles repos
+
+One repository per machine, named after the machine, mirrored to every
+forge you use:
+
+  <provider>/<username>/dotfiles-<hostname>
+
+- provider: github, gitlab, forgejo, ... (one repo per provider, all
+  kept in sync by myflec's multi-push)
+- hostname: the machine name (dotfiles-ricinus, dotfiles-aconitum, ...)
+
+Setup on a new machine:
+
+  myflec init git@github.com:<user>/dotfiles-<hostname>.git \
+              git@gitlab.com:<user>/dotfiles-<hostname>.git
+
+The first URL is origin (fetch + push); extra URLs are additional push
+targets. One push reaches every forge. Never share one dotfiles repo
+between machines: the tracked-file sets diverge and the history
+conflicts.
+
+## Age key per machine
+
+keys-backup seals ~/.ssh with age, to the recipient configured in
+~/.config/myflec/keys-backup.conf. Each machine gets its own keypair:
+
+  age-keygen -o ~/.config/age/ssh-keys-backup.key
+  chmod 600 ~/.config/age/ssh-keys-backup.key
+
+Copy the "# public key: age1..." line from the key file into
+KEYSBACKUP_RECIPIENT. The private key must never be committed and must
+never leave the machine in the clear - which is why it needs an
+off-machine copy (next section).
+
+Use the classic age 1.1.x binary. Newer age releases (1.4+) produce
+post-quantum recipients that older age builds cannot parse; a standard
+recipient keeps the archive recoverable everywhere.
+
+## Cross-host key exchange (DR)
+
+Each machine stores the other machine's age private key, sealed to its
+own recipient. Losing either machine still leaves a working copy of
+both decryption keys.
+
+On host A (encrypt A's key to B's recipient):
+
+  age -r <B-recipient> -o a-key.age ~/.config/age/ssh-keys-backup.key
+
+Transfer a-key.age to host B (any channel: the file is ciphertext
+without B's private key, so mesh/ssh/mail are all safe). Store it in
+host B's keys-backup archive directory (KEYSBACKUP_DEST), which the
+dotfiles backup commits. Then repeat in the other direction (B's key
+sealed to A's recipient, stored on A).
+
+Recovery, machine A lost:
+
+  1. On B: decrypt A's key with B's identity
+     age -d -i ~/.config/age/ssh-keys-backup.key \
+         -o a-identity a-key.age
+  2. Restore the dotfiles repo (clone <provider>/<user>/dotfiles-A)
+     and myflec keys-restore <archive> to get A's SSH keys back.
+  3. Re-seal a fresh age keypair for the replacement machine and
+     re-run the exchange so the DR chain stays closed.
+
+## Internals
+
+- The archive layout: one dated archive per run in the KEYSBACKUP_DEST
+  directory, whitelisted in ~/.gitignore so the dotfiles backup commits
+  it (the whitelist lines are in keys-backup.conf.example).
+- keys-backup commits and pushes like 'myflec backup': one push, every
+  forge.
+- The identity file default: ~/.config/age/ssh-keys-backup.key
+  (KEYSBACKUP_IDENTITY overrides).
