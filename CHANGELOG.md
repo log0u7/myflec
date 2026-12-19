@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `myflec version` and `myflec doctor` went online when the installed
+  commit was missing from the online copy (a version installed from a
+  local clone, say): git fetches what a partial clone lacks on first use,
+  so `git describe` contacted GitHub and took a second or more. They now
+  describe only a commit the local history holds, else show its short hash
+
 ### Changed
 
 - `myflec status` reads the module list once (no fork per module), and
