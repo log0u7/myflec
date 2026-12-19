@@ -41,6 +41,9 @@ _myflec_install() {
 		fi
 	fi
 
+	# the loader's shared helpers, then the myflec command
+	# shellcheck source=.bashrc.d/loader
+	_MYFLEC_HELPERS_ONLY=1 . "$_src/.bashrc.d/loader" || return 1
 	# shellcheck source=.bashrc.d/_myflec.bash
 	. "$_src/.bashrc.d/_myflec.bash" || return 1
 	fMyflec deploy "$@"

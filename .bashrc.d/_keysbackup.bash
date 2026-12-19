@@ -30,7 +30,8 @@ _keysbackup_load_config() {
 	local _env_recipient="${KEYSBACKUP_RECIPIENT:-}" _env_dest="${KEYSBACKUP_DEST:-}"
 	local _env_identity="${KEYSBACKUP_IDENTITY:-}"
 	local KEYSBACKUP_RECIPIENT="" KEYSBACKUP_DEST="" KEYSBACKUP_IDENTITY=""
-	local _conf="${XDG_CONFIG_HOME:-$HOME/.config}/myflec/keys-backup.conf"
+	local _conf
+	_myflec_path _conf config myflec/keys-backup.conf
 	if [ -r "$_conf" ]; then
 		. "$_conf"
 	fi
@@ -53,7 +54,9 @@ _keysbackup_require() {
 	if [ -z "$_keysbackup_recipient" ]; then
 		echo "Error: no age recipient configured for the keys backup." >&2
 		echo "Set KEYSBACKUP_RECIPIENT in" >&2
-		echo "${XDG_CONFIG_HOME:-$HOME/.config}/myflec/keys-backup.conf" >&2
+		local _conf
+		_myflec_path _conf config myflec/keys-backup.conf
+		echo "$_conf" >&2
 		echo "(template: keys-backup.conf.example in the MyFlec repository)." >&2
 		return 1
 	fi

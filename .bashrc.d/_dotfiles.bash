@@ -211,7 +211,7 @@ dotfiles-restore() {
 	local err backup file failed=""
 	err="$(mktemp)" || return 1
 	if ! _dot_git checkout 2>"$err"; then
-		backup="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$(date +%F-%H%M%S)-restore"
+		_myflec_backup_path backup -restore
 		echo "Some files conflict with existing ones." >&2
 		echo "Backing up conflicting files to $backup/" >&2
 		# git lists the conflicting paths as tab-indented lines
