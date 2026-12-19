@@ -13,9 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   convention (dotfiles-<hostname>), the per-machine age keypair, and the
   cross-host exchange of the decryption keys (each machine holds the
   other's key sealed to its own recipient). Whitelisted in .gitignore
-  and excluded from the rsync deploy; README links to it. Includes the
-  quorum scaling note (3-5 hosts) and the age 1.1.x recipient
-  compatibility guidance.
+  and excluded from the rsync deploy; README links to it. Covers the
+  recovery tiers by fleet size (one machine: the password manager plus
+  the one-line paper fallback; two: the cross-host exchange plus the
+  residual insurance; three to five: the Raft-style quorum and the
+  Shamir k-of-n tradeoff), the annual restore drill, and the age
+  no-revocation trap.
 
 
 ## [0.12.1] - 2026-12-19

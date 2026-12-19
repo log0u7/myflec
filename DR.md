@@ -54,6 +54,48 @@ Use the classic age 1.1.x binary. Newer age releases (1.4+) produce
 post-quantum recipients that older age builds cannot parse; a standard
 recipient keeps the archive recoverable everywhere.
 
+## Where the decryption key lives, by fleet size
+
+The cross-host exchange assumes a second machine. The backup medium must
+match the fleet.
+
+### One machine
+
+The password manager is the primary off-machine copy: an encrypted vault,
+reachable from anywhere, with its own recovery path. The age identity is
+one line of text, so the paper fallback is cheap (the Bech32 checksum
+catches transcription errors; type it back in UPPERCASE) - but its
+failure mode is the human factor: paper gets lost in a move, forgotten in
+a drawer, or misread under stress. Paper lives in a fire safe plus one
+genuinely offsite copy; two copies in one building correlate on the exact
+threat they defend against.
+
+### Two machines
+
+The cross-host exchange below is the primary path. The residual risk is
+losing both machines at once (theft, fire, correlated disasters): a
+password manager entry for the age identity is the cheap insurance that
+covers it.
+
+### Three to five machines: the quorum
+
+Raft-style: every host seals its private key to every other host's
+recipient. Recovery is identical on any surviving host - losing a
+minority of the quorum loses nothing. The only unrecoverable scenario is
+losing every quorum machine at once. The mathematical version of the same
+idea is Shamir's Secret Sharing (ssss, age-plugin-sss): a k-of-n
+threshold where k-1 shares reveal nothing. The honest tradeoff: the
+coordination cost lands at exactly the worst moment. Use Shamir when
+"no single party may ever hold the key alone" is the actual requirement;
+skip it when the goal is simply survivability.
+
+### Restore drill
+
+An untested escrow is a hypothesis. Once a year: retrieve the paper or
+the vault entry, reconstruct the identity on a clean machine, decrypt a
+small canary file encrypted the same way, and confirm the tooling still
+exists.
+
 ## Cross-host key exchange (DR)
 
 Each machine stores the other machine's age private key, sealed to its
@@ -90,6 +132,10 @@ scenario is losing every quorum machine at once - size the quorum to
 make that impossible.
 
 ## Internals
+
+- age has no revocation: a leaked private key opens every file ever
+  encrypted to it, forever. Treat the identity file like the keys it
+  protects.
 
 - The archive layout: one dated archive per run in the KEYSBACKUP_DEST
   directory, whitelisted in ~/.gitignore so the dotfiles backup commits
