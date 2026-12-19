@@ -5,11 +5,12 @@
 # Completion: each binary completes its own command line (complete -C),
 # the line -install-autocomplete would write to ~/.bashrc. Nothing runs at
 # shell start. Aliases: the oh-my-zsh terraform, opentofu and terragrunt
-# plugin names, without tf, tt and tg, which are real commands (TinyFugue,
-# Treetop's tt, TopGit).
+# plugin names. tf stays terraform's (TinyFugue's tf is rare); no tt or tg,
+# which Treetop and TopGit ship.
 
 if _myflec_has terraform; then
     complete -C "$(type -P terraform)" terraform
+    alias tf='terraform'
     alias tfi='terraform init'
     alias tfp='terraform plan'
     alias tfa='terraform apply'
