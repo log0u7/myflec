@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking**: terraform.bash has one set of aliases for terraform and
+  OpenTofu, which replace each other: `tf`, `tfi`, `tfp`, `tfa`, `tff`,
+  `tfv` and `tfo` run `MYFLEC_TF` (`terraform` or `tofu`) when set, else
+  the tool that initialized the project (the registry its
+  `.terraform.lock.hcl` names, `-chdir=` followed), else the one
+  installed, tofu when both are. The tofu aliases `tti`, `ttp`, `tta`,
+  `ttf`, `ttval` and `tto` are gone: use the `tf` ones. `tf` completes
+  through the binary it runs
+
 ## [0.10.0] - 2026-12-19
 
 ### Added
