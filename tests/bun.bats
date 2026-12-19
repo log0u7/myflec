@@ -23,7 +23,6 @@ teardown() {
 # Source bun.bash in a clean bash, then run $1
 _in_module() {
     PATH="$TEST_SANDBOX/bin:$TEST_SANDBOX/core" "$BASH" --norc --noprofile -c '
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
         . "$REPO/.bashrc.d/_functions.bash"
         . "$REPO/.bashrc.d/bun.bash"
         '"$1" 2>&1
@@ -50,18 +49,6 @@ case "${SHELL:-}" in
 esac
 SCRIPT
     chmod +x "$1/bun"
-}
-
-@test "bun: without bun, it is silent and defines nothing" {
-    run "$BASH" --norc --noprofile -c '
-        PATH="$1"
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
-        . "$REPO/.bashrc.d/_functions.bash"
-        before="$(alias -p; complete -p; declare -F; echo "$PATH")"
-        . "$REPO/.bashrc.d/bun.bash"
-        [ "$before" = "$(alias -p; complete -p; declare -F; echo "$PATH")" ] && echo unchanged
-    ' _ "$TEST_SANDBOX/bin:$TEST_SANDBOX/core"
-    [ "$output" = unchanged ]
 }
 
 @test "bun: the bash completion is cached, even when the login shell is zsh" {

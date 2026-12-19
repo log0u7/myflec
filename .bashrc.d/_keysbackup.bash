@@ -60,10 +60,15 @@ _keysbackup_require() {
 		echo "(template: keys-backup.conf.example in the MyFlec repository)." >&2
 		return 1
 	fi
+	_keysbackup_need_tools "for the keys backup"
+}
+
+# age and tar seal and open the archive: $1 says what needs them
+_keysbackup_need_tools() {
 	local _tool
 	for _tool in age tar; do
 		_myflec_has "$_tool" || {
-			echo "Error: '$_tool' is required for the keys backup." >&2
+			echo "Error: '$_tool' is required $1." >&2
 			return 1
 		}
 	done
@@ -134,13 +139,7 @@ _keysbackup_safe_listing() {
 _keysbackup_extract() {
 	# Restore runs on a fresh machine too: no dotfiles repo or recipient
 	# needed, only age, tar and the identity file.
-	local _tool
-	for _tool in age tar; do
-		_myflec_has "$_tool" || {
-			echo "Error: '$_tool' is required to restore the keys archive." >&2
-			return 1
-		}
-	done
+	_keysbackup_need_tools "to restore the keys archive" || return 1
 	local _usage="Usage: myflec keys-restore <archive> [--force]"
 	local _archive="" _force=""
 	while [ $# -gt 0 ]; do

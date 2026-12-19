@@ -6,10 +6,7 @@ load helpers
 
 setup() {
     sandbox_home
-    mkdir -p "$HOME/.bashrc.d"
-    cp "$REPO/.bashrc.d/loader" "$REPO/.bashrc.d/_myflec.bash" "$HOME/.bashrc.d/"
-    printf '%s\n' "alias alpha='echo alpha'" >"$HOME/.bashrc.d/alpha.bash"
-    printf '%s\n' "alias beta='echo beta'" >"$HOME/.bashrc.d/beta.bash"
+    sandbox_modules
     # The loader starts starship when installed: keep its hooks out
     starship() { :; }
     # shellcheck disable=SC1090

@@ -106,3 +106,14 @@ safe_listing_with_pipefail() {
     run _keysbackup_extract "$TEST_SANDBOX/keys.age" --force
     [ "$status" -ne 0 ]
 }
+
+@test "restore: age and tar are both required, each named when missing" {
+    mkdir -p "$TEST_SANDBOX/only-age"
+    printf '#!/bin/sh\nexit 0\n' >"$TEST_SANDBOX/only-age/age"
+    chmod +x "$TEST_SANDBOX/only-age/age"
+    PATH="$TEST_SANDBOX/only-age" run _keysbackup_extract any.age
+    [ "$status" -eq 1 ]
+    [ "$output" = "Error: 'tar' is required to restore the keys archive." ]
+    PATH="$TEST_SANDBOX/empty-dir" run _keysbackup_extract any.age
+    [ "$output" = "Error: 'age' is required to restore the keys archive." ]
+}

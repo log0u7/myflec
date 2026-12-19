@@ -347,7 +347,7 @@ _myflec_version() {
 
 _myflec_status() {
 	local _dir="$1" _show_modules="${2:-}"
-	local _f _name _kind _core=0 _tools=0
+	local _f _name _core=0 _tools=0
 	local _total_aliases=${#_MYFLEC_ALIASES[@]}
 
 	# update: status asks the mirrors now, so it always tells whether a
@@ -414,17 +414,27 @@ _myflec_status() {
 		fi
 	fi
 
-	# counts
-	while IFS= read -r _f; do
-		_name="$(basename "$_f" .bash)"
-		case "$_name" in
-		_*) _core=$((_core + 1)) ;;
-		*) _tools=$((_tools + 1)) ;;
-		esac
-	done < <(_myflec_modules "$_dir")
+	# modules: one pass, counted and listed (--modules)
+	local -a _rows=()
 	local _disabled=0
 	while IFS= read -r _f; do
+		_name="${_f##*/}"
+		_name="${_name%.bash}"
+		case "$_name" in
+		_*)
+			_core=$((_core + 1))
+			_rows+=("core  ${_name#_}")
+			;;
+		*)
+			_tools=$((_tools + 1))
+			_rows+=("tool  $_name")
+			;;
+		esac
+	done < <(_myflec_modules "$_dir")
+	while IFS= read -r _f; do
+		_name="${_f##*/}"
 		_disabled=$((_disabled + 1))
+		_rows+=("tool  ${_name%.bash} (disabled)")
 	done < <(_myflec_modules "$_dir" --disabled)
 
 	echo "MyFlec ${_version:+$_version }($(_myflec_tilde "$_dir"))"
@@ -441,17 +451,7 @@ _myflec_status() {
 
 	if [ -n "$_show_modules" ]; then
 		echo ""
-		while IFS= read -r _f; do
-			_name="$(basename "$_f" .bash)"
-			case "$_name" in
-			_*) _kind=core ;;
-			*) _kind=tool ;;
-			esac
-			printf "%s  %s\n" "$_kind" "${_name#_}"
-		done < <(_myflec_modules "$_dir")
-		while IFS= read -r _f; do
-			printf "tool  %s (disabled)\n" "$(basename "$_f" .bash)"
-		done < <(_myflec_modules "$_dir" --disabled)
+		printf '%s\n' "${_rows[@]}"
 	fi
 }
 
@@ -491,8 +491,7 @@ _myflec_toggle() {
 	local -A _is_off=()
 	if [ -r "$_list" ]; then
 		while IFS= read -r _line || [ -n "$_line" ]; do
-			_key="${_line%%#*}"
-			_key="${_key//[[:space:]]/}"
+			_myflec_list_name _key "$_line"
 			if [ -n "$_key" ]; then _is_off[$_key]=1; fi
 		done <"$_list"
 	fi
@@ -533,8 +532,7 @@ _myflec_toggle() {
 		local _tmp
 		_tmp="$(mktemp "$_list.XXXXXX")" || return 1
 		while IFS= read -r _line || [ -n "$_line" ]; do
-			_key="${_line%%#*}"
-			_key="${_key//[[:space:]]/}"
+			_myflec_list_name _key "$_line"
 			if [ -n "$_key" ] && [ -n "${_to_enable[$_key]:-}" ]; then continue; fi
 			printf '%s\n' "$_line"
 		done <"$_list" >"$_tmp" || {

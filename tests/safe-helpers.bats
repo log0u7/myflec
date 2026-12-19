@@ -22,7 +22,6 @@ teardown() {
 _helper() {
     export REPO MODULE TEST_SANDBOX
     PATH=/usr/bin:/bin bash --norc --noprofile -c '
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
         . "$REPO/.bashrc.d/_functions.bash"
         . "$REPO/.bashrc.d/$MODULE"
         PATH="$TEST_SANDBOX/bin"

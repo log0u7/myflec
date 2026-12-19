@@ -17,7 +17,6 @@ _in_module() {
     export REPO MODULE CHECK TOOLS_PATH
     PATH=/usr/bin:/bin bash --norc --noprofile -c '
         PATH="${TOOLS_PATH:-$PATH}"
-        _myflec_has() { command -v "$1" >/dev/null 2>&1; }
         . "$REPO/.bashrc.d/_functions.bash"
         . "$REPO/.bashrc.d/$MODULE"
         eval "$CHECK"' 2>/dev/null

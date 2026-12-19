@@ -45,7 +45,8 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
     (`_functions.bash`) for zero-install tools;
   - `_myflec_completion <tool> <args>` (`_functions.bash`) for every
     completion script a tool prints (cached, never run at each start);
-  - `_myflec_modules` (loader) for module order;
+  - `_myflec_modules` (loader) for module order, `_myflec_list_name`
+    (loader) to read a line of the disabled list;
   - `_myflec_installed`, `_myflec_describe` and `_myflec_update_state`
     (`_myflec.bash`) for the installed version and whether a newer one
     exists (status, doctor, version, update, the startup notice);

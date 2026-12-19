@@ -6,10 +6,7 @@ load helpers
 
 setup() {
     sandbox_home
-    mkdir -p "$HOME/.bashrc.d"
-    cp "$REPO/.bashrc.d/loader" "$REPO/.bashrc.d/_myflec.bash" "$HOME/.bashrc.d/"
-    printf '%s\n' "alias alpha='echo alpha'" >"$HOME/.bashrc.d/alpha.bash"
-    printf '%s\n' "alias beta='echo beta'" >"$HOME/.bashrc.d/beta.bash"
+    sandbox_modules
     LIST="$XDG_CONFIG_HOME/myflec/disabled"
     # The loader starts starship when installed: keep its hooks out
     starship() { :; }
@@ -108,8 +105,8 @@ new_shell() {
     run fMyflec status --modules
     [ "$status" -eq 0 ]
     [[ "$output" == *"modules         2 (1 core, 1 tool, 1 disabled)"* ]]
-    [[ "$output" == *"tool  beta"* ]]
-    [[ "$output" == *"tool  alpha (disabled)"* ]]
+    # the list, in load order: core, tools, then the disabled ones
+    [[ "$output" == *$'\ncore  myflec\ntool  beta\ntool  alpha (disabled)' ]]
 }
 
 @test "MYFLEC_DEBUG names the disabled modules" {
@@ -119,4 +116,17 @@ new_shell() {
     [[ "$output" == *"beta configuration loaded"* ]]
     [[ "$output" == *"- alpha disabled (myflec enable alpha)"* ]]
     [[ "$output" != *"alpha configuration loaded"* ]]
+}
+
+@test "the disabled list: a name with blanks and a comment is that name" {
+    mkdir -p "${LIST%/*}"
+    printf '\t beta  # noisy\n' >"$LIST"
+    # shellcheck disable=SC1090
+    . "$HOME/.bashrc.d/loader"
+    [ -z "$(alias beta 2>/dev/null)" ]
+    run fMyflec disable beta
+    [[ "$output" == *"Already disabled: beta."* ]]
+    run fMyflec enable beta
+    [[ "$output" == *"Enabled: beta."* ]]
+    [ ! -s "$LIST" ]
 }
