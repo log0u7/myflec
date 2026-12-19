@@ -246,48 +246,94 @@ _myflec_check() {
 	printf '%-6s%-16s%s\n' "$_mark" "$_label" "$_line"
 }
 
-# The installed MyFlec, for status and doctor. Sets in the caller's scope
-# (declare them local): _base, the installed commit that deploy and update
-# record (empty when unknown); _version, its git describe by the online
-# cache, else by the local clone (the cache HEAD may be newer than what is
-# installed; empty when neither knows it); _pending, the change count of
-# the last update check of that commit (empty when none applies); _checked,
-# when that check ran: its time today, else its date.
+# MyFlec's state files: sets the variable named $1 to the path of $2
+# (deployed, update-check) under $XDG_STATE_HOME/myflec, without a subshell
+_myflec_state_path() {
+	printf -v "$1" '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/myflec/$2"
+}
+
+# The installed MyFlec, the single reader of the state files. Sets in the
+# caller's scope (declare them local): _base, the commit the last deploy or
+# update recorded (empty when none); _pending, the change count the last
+# update check found for that commit (empty when no check covers it). No
+# fork: the startup notice runs it.
 _myflec_installed() {
-	local _state="${XDG_STATE_HOME:-$HOME/.local/state}/myflec" _src _b _h _n _day
-	_base="" _version="" _pending="" _checked=""
-	[ -r "$_state/deployed" ] && _base="$(<"$_state/deployed")"
+	local _f _b="" _h _n=""
+	_base="" _pending=""
+	_myflec_state_path _f deployed
+	[ -r "$_f" ] && { read -r _base <"$_f" || true; }
 	[ -n "$_base" ] || return 0
-	if [ -r "$_state/update-check" ]; then
-		read -r _b _h _n <"$_state/update-check" 2>/dev/null || true
-		if [ "${_b:-}" = "$_base" ] && [ "${_n:-}" -ge 0 ] 2>/dev/null; then
-			_pending="$_n"
-			_day="$(date -r "$_state/update-check" +%F 2>/dev/null)"
-			if [ "$_day" = "$(date +%F)" ]; then
-				_checked="$(date -r "$_state/update-check" +%H:%M 2>/dev/null)"
-			else
-				_checked="$_day"
-			fi
-		fi
+	_myflec_state_path _f update-check
+	[ -r "$_f" ] && { read -r _b _h _n <"$_f" || true; }
+	if [ "$_b" = "$_base" ] && [ "$_n" -ge 0 ] 2>/dev/null; then
+		_pending="$_n"
 	fi
+	return 0
+}
+
+# The installed version for people: sets _version (caller's scope) to the
+# git describe of $_base by the online cache, else by the local clone (the
+# cache HEAD may be newer than what is installed), else its short hash
+_myflec_describe() {
+	local _src
+	_version=""
 	for _src in "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo" "${MYFLEC_REPO:-}"; do
 		if [ -n "$_src" ] && [ -d "$_src" ]; then
 			_version=$(git -C "$_src" describe --tags "$_base" 2>/dev/null) && break
 		fi
 	done
-	return 0
+	[ -n "$_version" ] || _version="${_base:0:7}"
 }
 
-# myflec version: the installed version, offline (no fetch): the git
-# describe of the commit deploy or update recorded, else its short hash
+# When the last update check ran: sets _checked (caller's scope) to its
+# time today, else its date
+_myflec_checked_at() {
+	local _f _day
+	_myflec_state_path _f update-check
+	_day="$(date -r "$_f" +%F 2>/dev/null)"
+	if [ "$_day" = "$(date +%F)" ]; then
+		_checked="$(date -r "$_f" +%H:%M 2>/dev/null)"
+	else
+		_checked="${_day:-?}"
+	fi
+}
+
+# Whether a newer MyFlec exists, for status and doctor: $1 = 1 asks the
+# mirrors now (status, about a second), 0 reads the last check (doctor
+# stays read-only). Sets in the caller's scope (declare them local) _base
+# and _pending (_myflec_installed), _online (1 when the mirrors answered
+# now) and _state: none (nothing recorded), available, current, off
+# (MYFLEC_NO_UPDATE_CHECK, CI or MYFLEC_REPO) or unknown (no check covers
+# the installed version)
+_myflec_update_state() {
+	local _off="${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" _f
+	_online=0 _state=none
+	_myflec_installed
+	[ -n "$_base" ] || return 0
+	if [ "${1:-0}" -eq 1 ] && [ -z "$_off" ]; then
+		_myflec_state_path _f update-check
+		(_myflec_update_check "$_base" "$_f") </dev/null >/dev/null 2>&1 && _online=1
+		_myflec_installed
+	fi
+	if [ -n "$_pending" ]; then
+		if [ "$_pending" -gt 0 ]; then _state=available; else _state=current; fi
+	elif [ -n "$_off" ]; then
+		_state=off
+	else
+		_state=unknown
+	fi
+}
+
+# myflec version: the installed version, offline (no fetch)
 _myflec_version() {
-	local _base _version _pending _checked
+	local _base _pending _version
 	_myflec_installed
 	if [ -z "$_base" ]; then
 		echo "myflec: version unknown, no deploy or update recorded it (myflec update records it)" >&2
 		return 1
 	fi
-	echo "MyFlec ${_version:-${_base:0:7}}"
+	_myflec_describe
+	echo "MyFlec $_version"
 }
 
 _myflec_status() {
@@ -295,32 +341,27 @@ _myflec_status() {
 	local _f _name _kind _core=0 _tools=0
 	local _total_aliases=${#_MYFLEC_ALIASES[@]}
 
-	# update: status asks the mirrors now (the update check, run in the
-	# foreground: a second or so), so it always tells whether a newer
-	# version exists. Offline, it shows the last check and says when.
-	local _base _version _pending _checked _update _online=0 _last
-	_myflec_installed
-	if [ -n "$_base" ] && [ -z "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ]; then
-		_last="$_checked" # an offline attempt touches the file: keep the date
-		(_myflec_update_check "$_base" "${XDG_STATE_HOME:-$HOME/.local/state}/myflec/update-check") \
-			</dev/null >/dev/null 2>&1 && _online=1
-		_myflec_installed
-		[ "$_online" -eq 1 ] || _checked="$_last"
-	fi
-	if [ -z "$_base" ]; then
-		_update="unknown, run: myflec update"
-	elif [ -n "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ] && [ -z "$_pending" ]; then
-		_update="check off, run: myflec update"
-	elif [ -z "$_pending" ]; then
-		_update="unknown (no mirror reachable)"
-	else
-		if [ "$_pending" -gt 0 ]; then
-			_update="$_pending change(s) available, run: myflec update"
+	# update: status asks the mirrors now, so it always tells whether a
+	# newer version exists; offline, the last check and when it ran
+	local _base _pending _state _online _version="" _checked _update
+	_myflec_update_state 1
+	case "$_state" in
+	none) _update="unknown, run: myflec update" ;;
+	off) _update="check off, run: myflec update" ;;
+	unknown) _update="unknown (no mirror reachable)" ;;
+	available) _update="$_pending change(s) available, run: myflec update" ;;
+	current) _update="up to date" ;;
+	esac
+	# a result the mirrors did not just give: say when it was checked
+	if [ "$_online" -eq 0 ] && [ -n "$_pending" ]; then
+		_myflec_checked_at
+		if [ -n "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ]; then
+			_update+=" (checked $_checked)"
 		else
-			_update="up to date"
+			_update+=" (checked $_checked, offline)"
 		fi
-		[ "$_online" -eq 1 ] || _update+=" (checked ${_checked:-?}, offline)"
 	fi
+	[ -z "$_base" ] || _myflec_describe
 
 	# agent: the cascade resolution (ssh.bash)
 	local _agent="none"
@@ -656,13 +697,15 @@ _myflec_confirm() {
 # now); after a local clone (_local, caller's scope), the next shell
 # checks again.
 _myflec_record() {
-	local _dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec" _head
-	mkdir -p "$_dir" && _head="$(git -C "$_repo" rev-parse HEAD)" &&
-		printf '%s\n' "$_head" >"$_dir/deployed" || return 1
+	local _deployed _check _head
+	_myflec_state_path _deployed deployed
+	_myflec_state_path _check update-check
+	mkdir -p "${_deployed%/*}" && _head="$(git -C "$_repo" rev-parse HEAD)" &&
+		printf '%s\n' "$_head" >"$_deployed" || return 1
 	if [ "${_local:-0}" -eq 0 ]; then
-		printf '%s %s 0\n' "$_head" "$_head" >"$_dir/update-check"
+		printf '%s %s 0\n' "$_head" "$_head" >"$_check"
 	else
-		rm -f "$_dir/update-check"
+		rm -f "$_check"
 	fi
 }
 
@@ -831,25 +874,23 @@ _myflec_doctor_hook() {
 	fi
 }
 
-# version: the installed commit, against the last update check
+# version: the installed commit, against the last update check (read-only:
+# no fetch)
 _myflec_doctor_version() {
-	local _base _version _pending _checked _v
-	_myflec_installed
-	if [ -z "$_base" ]; then
+	local _base _pending _state _online _version
+	_myflec_update_state 0
+	if [ "$_state" = none ]; then
 		_myflec_check WARN version "unknown: no deploy or update recorded it" \
 			"myflec update records it"
 		return 0
 	fi
-	_v="${_version:-${_base:0:7}}"
-	if [ "${_pending:-0}" -gt 0 ]; then
-		_myflec_check WARN version "$_v, $_pending change(s) available: myflec update"
-	elif [ -n "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ]; then
-		_myflec_check OK version "$_v (update check off)"
-	elif [ -n "$_pending" ]; then
-		_myflec_check OK version "$_v, up to date"
-	else
-		_myflec_check OK version "$_v (not checked yet)"
-	fi
+	_myflec_describe
+	case "$_state" in
+	available) _myflec_check WARN version "$_version, $_pending change(s) available: myflec update" ;;
+	current) _myflec_check OK version "$_version, up to date" ;;
+	off) _myflec_check OK version "$_version (update check off)" ;;
+	unknown) _myflec_check OK version "$_version (not checked yet)" ;;
+	esac
 }
 
 # modules: the loader and every module file pass bash -n (a broken
@@ -1160,8 +1201,8 @@ _myflec_update() {
 	fi
 
 	# Commit of the last update, if still known to the repo
-	local _state="${XDG_STATE_HOME:-$HOME/.local/state}/myflec/deployed" _base=""
-	[ -r "$_state" ] && _base="$(cat "$_state")"
+	local _base _pending
+	_myflec_installed
 	git -C "$_repo" cat-file -e "${_base:-none}^{commit}" 2>/dev/null || _base=""
 
 	# Tracked files of HEAD only (no stray file of the working tree)
@@ -1606,13 +1647,9 @@ _myflec_update_check() {
 		printf '%s %s %s\n' "$_base" "$(git -C "$_repo" rev-parse HEAD)" "${_n:-0}" >"$_out.tmp" &&
 			mv "$_out.tmp" "$_out"
 	else
-		# offline: retry tomorrow, keep the last known result; with none,
+		# offline: keep the last known result, and its date; with none,
 		# record a count of -1, which no reader takes for a result
-		if [ -f "$_out" ]; then
-			touch "$_out"
-		else
-			printf '%s %s -1\n' "$_base" "$_base" >"$_out"
-		fi
+		[ -f "$_out" ] || printf '%s %s -1\n' "$_base" "$_base" >"$_out"
 		return 1
 	fi
 }
@@ -1622,15 +1659,16 @@ _myflec_update_notice() {
 	[ -z "${_MYFLEC_NOTICE_DONE:-}" ] || return 0 # once per shell, not on reload
 	_MYFLEC_NOTICE_DONE=1
 	[ -z "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ] || return 0
-	local _dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec" _base _b _h _n
-	[ -r "$_dir/deployed" ] || return 0
-	_base="$(<"$_dir/deployed")"
-	if [ -r "$_dir/update-check" ] && read -r _b _h _n <"$_dir/update-check" &&
-		[ "$_b" = "$_base" ] && [ "${_n:-0}" -gt 0 ]; then
-		echo "myflec: update available ($_n change(s) since ${_base:0:7}), run 'myflec update'" >&2
+	local _base _pending _f
+	_myflec_installed
+	[ -n "$_base" ] || return 0
+	if [ "${_pending:-0}" -gt 0 ]; then
+		echo "myflec: update available ($_pending change(s) since ${_base:0:7}), run 'myflec update'" >&2
 	fi
-	if [ -z "$(find "$_dir/update-check" -mmin -1440 2>/dev/null)" ]; then
-		(_myflec_update_check "$_base" "$_dir/update-check" </dev/null >/dev/null 2>&1 &)
+	# offline, the attempt still counts: retry tomorrow
+	_myflec_state_path _f update-check
+	if [ -z "$(find "$_f" -mmin -1440 2>/dev/null)" ]; then
+		( (_myflec_update_check "$_base" "$_f" || touch "$_f") </dev/null >/dev/null 2>&1 &)
 	fi
 	return 0
 }
