@@ -5,7 +5,7 @@
 # Purpose: replace readline with ble.sh in interactive shells, when it is
 # installed. MyFlec never downloads it.
 #
-# Usage: install the ble.sh nightly (README, Tools), then open a new
+# Usage: install the ble.sh build README pins (Tools), then open a new
 # shell. Its own settings go in ~/.blerc. Turn it off: myflec disable blesh
 #
 # Internals: the loader sources this module right after the core modules,

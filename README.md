@@ -592,20 +592,24 @@ are then left out when that engine is missing.
   `systemctl --user enable --now podman.socket`.
 
 [ble.sh](https://github.com/akinomyoga/ble.sh) highlights the command line
-and suggests from your history as you type. MyFlec never installs it, but
-loads it in new interactive shells once it is there. Take the nightly build
-(the fzf support MyFlec uses needs a build from September 2024 or later):
+and suggests from your history as you type. Install it once with the
+commands below: MyFlec loads it in every new interactive shell, with
+nothing to add to `~/.bashrc`. They install the build MyFlec is tested
+with, nightly `20261031+1529427`, checked by its SHA256: ble.sh's last
+releases (0.3.4 and 0.4.0-devel3) date from 2023 and break the fzf
+integration.
 
 ```bash
-curl -fsSL https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly.tar.xz | tar -xJf -
-bash ble-nightly/ble.sh --install ~/.local/share
+(
+    cd "$(mktemp -d)" || exit
+    curl -fsSLo ble.tar.xz https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly-20261031%2B1529427.tar.xz
+    echo "d80197ac0733872d1795134df8cd252d07f49813996312da0e40827e9abc451c  ble.tar.xz" | sha256sum -c - &&
+        tar -xJf ble.tar.xz --strip-components=1 &&
+        bash ble.sh --install ~/.local/share
+)
 ```
 
-Or `mise use -g github:akinomyoga/ble.sh@nightly` (mise's default version
-dates from 2023), or a distribution package (`ble.sh` in Debian,
-`blesh-git` in the AUR). Skip the `source` line that its instructions add
-to `~/.bashrc`: MyFlec loads it at the right time. Its settings go in
-`~/.blerc`; `myflec disable blesh` turns it off.
+Its settings go in `~/.blerc`; `myflec disable blesh` turns it off.
 
 [starship](https://starship.rs/), the prompt, needs a Nerd Font. Also
 expected: `most`, and optionally `docker` or `podman`, `byobu`,
