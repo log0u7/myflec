@@ -60,33 +60,56 @@ teardown() {
     [[ "$output" == *"2 archives (last 2025-03-15)"* ]]
 }
 
-# The installed commit, and an update check of $1 (base) finding $2 changes
-_installed_with_check() {
+# An upstream MyFlec at $UPSTREAM whose .bashrc.d changed once since
+# $V1, the installed commit; $V2 is its HEAD
+_upstream_one_change_ahead() {
+    local _dev="$TEST_SANDBOX/dev"
+    git init -q "$_dev"
+    mkdir "$_dev/.bashrc.d"
+    echo "# v1" >"$_dev/.bashrc.d/a.bash"
+    git -C "$_dev" add -A && git -C "$_dev" commit -qm v1
+    V1="$(git -C "$_dev" rev-parse HEAD)"
+    echo "# v2" >"$_dev/.bashrc.d/a.bash"
+    git -C "$_dev" commit -qam v2
+    V2="$(git -C "$_dev" rev-parse HEAD)"
+    UPSTREAM="$TEST_SANDBOX/upstream.git"
+    git clone -q --bare "$_dev" "$UPSTREAM"
     mkdir -p "$XDG_STATE_HOME/myflec"
-    echo 1111111111111111111111111111111111111111 >"$XDG_STATE_HOME/myflec/deployed"
-    echo "$1 2222222222222222222222222222222222222222 $2" >"$XDG_STATE_HOME/myflec/update-check"
+    echo "$V1" >"$XDG_STATE_HOME/myflec/deployed"
 }
 
-@test "status: up to date only with a check of the installed version, and says when" {
+@test "status: asks the mirrors now, whatever the last check said" {
     unset MYFLEC_NO_UPDATE_CHECK CI MYFLEC_REPO
-    _installed_with_check 1111111111111111111111111111111111111111 0
-    run fMyflec status
-    [ "${lines[1]}" = "update          up to date (checked $(date +%H:%M))" ]
+    _upstream_one_change_ahead
+    # the last check, from the version before, found nothing
+    echo "$V1 $V1 0" >"$XDG_STATE_HOME/myflec/update-check"
+    MYFLEC_URL="$UPSTREAM" run fMyflec status
+    [ "${lines[1]}" = "update          1 change(s) available, run: myflec update" ]
+    echo "$V2" >"$XDG_STATE_HOME/myflec/deployed"
+    MYFLEC_URL="$UPSTREAM" run fMyflec status
+    [ "${lines[1]}" = "update          up to date" ]
+}
+
+@test "status: offline, the last check of the installed version and its date" {
+    unset MYFLEC_NO_UPDATE_CHECK CI MYFLEC_REPO
+    _upstream_one_change_ahead
+    echo "$V1 $V2 1" >"$XDG_STATE_HOME/myflec/update-check"
     touch -d 2026-01-02T10:00 "$XDG_STATE_HOME/myflec/update-check"
-    run fMyflec status
-    [ "${lines[1]}" = "update          up to date (checked 2026-01-02)" ]
-    _installed_with_check 1111111111111111111111111111111111111111 3
-    run fMyflec status
-    [ "${lines[1]}" = "update          3 change(s) available, run: myflec update" ]
+    MYFLEC_URL="$TEST_SANDBOX/nowhere.git" run fMyflec status
+    [ "${lines[1]}" = "update          1 change(s) available, run: myflec update (checked 2026-01-02, offline)" ]
+    # a check of the version before says nothing of this one
+    echo "0123456789abcdef0123456789abcdef01234567 $V2 0" >"$XDG_STATE_HOME/myflec/update-check"
+    MYFLEC_URL="$TEST_SANDBOX/nowhere.git" run fMyflec status
+    [ "${lines[1]}" = "update          unknown (no mirror reachable)" ]
+    # nor does the mark of a first check made offline
+    rm "$XDG_STATE_HOME/myflec/update-check"
+    MYFLEC_URL="$TEST_SANDBOX/nowhere.git" run fMyflec status
+    [ "${lines[1]}" = "update          unknown (no mirror reachable)" ]
 }
 
-@test "status: a check of an older version says nothing of the installed one" {
-    unset MYFLEC_NO_UPDATE_CHECK CI MYFLEC_REPO
-    # checked from the version before, then updated: no claim either way
-    _installed_with_check 3333333333333333333333333333333333333333 0
-    run fMyflec status
-    [ "${lines[1]}" = "update          not checked yet, run: myflec update" ]
-    MYFLEC_NO_UPDATE_CHECK=1 run fMyflec status
+@test "status: check off, or nothing installed yet" {
+    _upstream_one_change_ahead
+    MYFLEC_NO_UPDATE_CHECK=1 MYFLEC_URL="$UPSTREAM" run fMyflec status
     [ "${lines[1]}" = "update          check off, run: myflec update" ]
     rm "$XDG_STATE_HOME/myflec/deployed"
     run fMyflec status
