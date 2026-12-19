@@ -46,6 +46,10 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   - `_myflec_completion <tool> <args>` (`_functions.bash`) for every
     completion script a tool prints (cached, never run at each start);
   - `_myflec_modules` (loader) for module order;
+  - `_myflec_installed`, `_myflec_describe` and `_myflec_update_state`
+    (`_myflec.bash`) for the installed version and whether a newer one
+    exists (status, doctor, version, update, the startup notice), and
+    `_myflec_state_path` for MyFlec's state files;
   - `_dot_git` (`_dotfiles.bash`) for every call on the backup repo.
   Apply KISS and YAGNI: one module = one responsibility.
 - No emoji in source files. Never commit secrets, private keys, or real host
