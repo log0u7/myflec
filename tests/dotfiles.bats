@@ -136,3 +136,18 @@ first_machine() {
     grep -qxF .bashrc.d/mine.bash <<<"$pushed"
     grep -qxF .gitconfig <<<"$pushed"
 }
+
+@test "files lists the tracked files, changes the modified ones, rm stops tracking" {
+    first_machine
+    run fMyflec files
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s\n' "${lines[@]}" | LC_ALL=C sort)" = $'.gitignore\n.myrc' ]
+    echo two >.myrc
+    run fMyflec changes
+    [[ "$output" == *".myrc"* ]]
+    run fMyflec rm .myrc
+    [ "$status" -eq 0 ]
+    [ -f .myrc ]
+    run fMyflec files
+    [ "$output" = .gitignore ]
+}

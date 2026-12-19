@@ -150,3 +150,16 @@ _upstream_one_change_ahead() {
     [ "$status" -eq 1 ]
     [ "$output" = "Usage: myflec version" ]
 }
+
+@test "help: no command, help, --help and -h print the usage; an unknown one fails" {
+    local _a
+    for _a in "" help --help -h; do
+        run fMyflec $_a
+        [ "$status" -eq 0 ]
+        [ "${lines[0]}" = "Usage: myflec <command>" ]
+    done
+    run fMyflec frobnicate
+    [ "$status" -eq 1 ]
+    [ "${lines[0]}" = "myflec: unknown subcommand 'frobnicate'" ]
+    [ "${lines[1]}" = "Run 'myflec help' for usage." ]
+}
