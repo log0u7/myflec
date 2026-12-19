@@ -173,7 +173,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing and fails. To reset a lockfile, delete it yourself first
 - No emoji in the sources (MYFLEC_DEBUG check mark, starship battery
   glyph); starship comments in English
-- SECURITY scope and supported versions, issue and PR templates,
+- SECURITY scope (uninstall, the backup secret scan) and supported
+  versions, issue and PR templates,
   CONTRIBUTING release steps and checks, AGENTS invariants, SSH.md and
   GIT-IDENTITY.md accuracy, README recovery recipes
 - README: `mkdir -m 700 ~/.config/age` before `age-keygen`, which fails
