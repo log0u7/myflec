@@ -246,8 +246,9 @@ agents and humans:
   Ex: bat, ripgrep, fd, fzf, zoxide, lazygit, gh, glab, delta, atuin, direnv.
 - **Native (obligatory)**: impossible in a container (hooks, shims).
   Ex: fzf (`eval "$(fzf --bash)"`), zoxide, direnv, atuin.
-- **ble.sh**: README pins the build MyFlec is tested with, nightly
-  `20261031+1529427` by its SHA256, installed into
+- **ble.sh**: README and the `blesh.bash` header (a one-line install) pin
+  the same build MyFlec is tested with, nightly
+  `20261031+1529427` by its SHA256 (`tests/blesh-pin.bats`), installed into
   `~/.local/share/blesh` (no `~/.bashrc` line: `blesh.bash` loads it). Its
   releases (0.3.4, 0.4.0-devel3, 2023) break the fzf integration. Move the
   pin only after testing a newer build (`tests/blesh.bats`, then a real
