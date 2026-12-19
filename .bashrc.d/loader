@@ -14,10 +14,24 @@ _myflec_has() {
     command -v "$1" >/dev/null 2>&1
 }
 
+# A path under an XDG base directory, the single place that spells their
+# defaults: sets the variable named $1 to the config, cache or state ($2)
+# home, followed by /$3 when given, without a subshell.
+_myflec_path() {
+    local _home
+    case "$2" in
+    config) _home="${XDG_CONFIG_HOME:-$HOME/.config}" ;;
+    cache) _home="${XDG_CACHE_HOME:-$HOME/.cache}" ;;
+    state) _home="${XDG_STATE_HOME:-$HOME/.local/state}" ;;
+    *) return 1 ;;
+    esac
+    printf -v "$1" '%s' "$_home${3:+/$3}"
+}
+
 # Where myflec disable lists the tool modules to skip, one name per line
 # (# comments allowed): sets the variable named $1, without a subshell.
 _myflec_disabled_path() {
-    printf -v "$1" '%s' "${XDG_CONFIG_HOME:-$HOME/.config}/myflec/disabled"
+    _myflec_path "$1" config myflec/disabled
 }
 
 # Print module paths in load order: core (_*.bash) then tools, each
@@ -53,6 +67,13 @@ _myflec_modules() {
     done
     return 0
 }
+
+# The shared helpers alone, for install.sh and the tests: their own
+# definitions, never a copy. Nothing else runs, nothing loads.
+if [ -n "${_MYFLEC_HELPERS_ONLY:-}" ]; then
+    unset _myflec_ok _MYFLEC_HELPERS_ONLY
+    return 0
+fi
 
 # Internal loader: source a module and optionally print a debug line
 _myflec_load() {

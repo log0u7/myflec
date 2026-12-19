@@ -23,8 +23,11 @@ sandbox_git() {
     git config --global init.defaultBranch main
 }
 
-# The one-line tool guard the loader normally provides.
-_myflec_has() { command -v "$1" >/dev/null 2>&1; }
+# The shared helpers the loader provides (the tool guard, XDG paths...):
+# the loader's own definitions, never a copy, also for child shells.
+# shellcheck source=../.bashrc.d/loader
+_MYFLEC_HELPERS_ONLY=1 . "$REPO/.bashrc.d/loader"
+export -f _myflec_has _myflec_path
 
 # Create a unix socket file at $1 (skips the test without python3).
 make_socket() {

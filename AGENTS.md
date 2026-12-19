@@ -48,8 +48,11 @@ Section order: **Purpose** (what it does) -> **Usage** (how to use it) ->
   - `_myflec_modules` (loader) for module order;
   - `_myflec_installed`, `_myflec_describe` and `_myflec_update_state`
     (`_myflec.bash`) for the installed version and whether a newer one
-    exists (status, doctor, version, update, the startup notice), and
-    `_myflec_state_path` for MyFlec's state files;
+    exists (status, doctor, version, update, the startup notice);
+  - `_myflec_path <var> config|cache|state [path]` (loader) for every
+    MyFlec path under an XDG base dir (`_myflec_state_path`,
+    `_myflec_backup_path` build on it); `_MYFLEC_HELPERS_ONLY=1 . loader`
+    gives install.sh and `tests/helpers.bash` the loader's helpers alone;
   - `_dot_git` (`_dotfiles.bash`) for every call on the backup repo.
   Apply KISS and YAGNI: one module = one responsibility.
 - No emoji in source files. Never commit secrets, private keys, or real host

@@ -101,7 +101,7 @@ _myflec_completion() {
     local _tool="$1" _bin _cache _line=""
     shift
     _bin="$(type -P "$_tool")" || return 0
-    _cache="${XDG_CACHE_HOME:-$HOME/.cache}/myflec/completions/$_tool.bash"
+    _myflec_path _cache cache "myflec/completions/$_tool.bash"
     [ -r "$_cache" ] && IFS= read -r _line <"$_cache"
     if [ "$_line" != "# $_bin" ] || [ "$_bin" -nt "$_cache" ]; then
         mkdir -p "${_cache%/*}" || return 0

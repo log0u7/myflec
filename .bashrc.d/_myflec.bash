@@ -249,7 +249,14 @@ _myflec_check() {
 # MyFlec's state files: sets the variable named $1 to the path of $2
 # (deployed, update-check) under $XDG_STATE_HOME/myflec, without a subshell
 _myflec_state_path() {
-	printf -v "$1" '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/myflec/$2"
+	_myflec_path "$1" state "myflec/$2"
+}
+
+# A new dated backup directory of deploy, update, restore or uninstall:
+# sets the variable named $1 to myflec-backup/<date><$2> under
+# $XDG_STATE_HOME (created by its user). It survives a reboot, unlike /tmp.
+_myflec_backup_path() {
+	_myflec_path "$1" state "myflec-backup/$(date +%F-%H%M%S)${2:-}"
 }
 
 # The installed MyFlec, the single reader of the state files. Sets in the
@@ -277,7 +284,9 @@ _myflec_installed() {
 _myflec_describe() {
 	local _src
 	_version=""
-	for _src in "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo" "${MYFLEC_REPO:-}"; do
+	local _cache
+	_myflec_path _cache cache myflec/repo
+	for _src in "$_cache" "${MYFLEC_REPO:-}"; do
 		if [ -n "$_src" ] && [ -d "$_src" ]; then
 			_version=$(git -C "$_src" describe --tags "$_base" 2>/dev/null) && break
 		fi
@@ -653,7 +662,8 @@ _myflec_repo_args() {
 # Online mode: create or refresh the cache from the first reachable mirror,
 # then point _repo at it.
 _myflec_fetch() {
-	local _cache="${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo" _url
+	local _cache _url
+	_myflec_path _cache cache myflec/repo
 	for _url in ${MYFLEC_URL:-$_MYFLEC_MIRRORS}; do
 		echo "Fetching MyFlec from $_url ..."
 		if [ -d "$_cache" ]; then
@@ -720,9 +730,8 @@ _myflec_deploy() {
 		_myflec_fetch || return 1
 	fi
 
-	local _stamp _backup_dir
-	_stamp="$(date +%F-%H%M%S)"
-	_backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$_stamp"
+	local _backup_dir
+	_myflec_backup_path _backup_dir
 	local _stats _count _rc _src="$_repo" _git=0
 	# counted by the identity checks (_myflec_check): informative here
 	local _warn=0 _fail=0
@@ -1010,7 +1019,8 @@ _myflec_doctor_shell() {
 # tool resolves to another binary, or a newer one), those it never reads
 # again (the tool is gone) and the leftovers of an interrupted run
 _myflec_doctor_completions() {
-	local _cdir="${XDG_CACHE_HOME:-$HOME/.cache}/myflec/completions" _c _t _line _bin _n=0
+	local _cdir _c _t _line _bin _n=0
+	_myflec_path _cdir cache myflec/completions
 	local -a _stale=()
 	for _c in "$_cdir"/*; do
 		[ -f "$_c" ] || continue
@@ -1268,7 +1278,7 @@ _myflec_update() {
 	_myflec_update_list "Kept, your changes (removed upstream)" "${_drop[@]}"
 
 	local _backup_dir
-	_backup_dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$(date +%F-%H%M%S)/.bashrc.d"
+	_myflec_backup_path _backup_dir /.bashrc.d
 	echo "Backup of replaced and removed files: $_backup_dir"
 	if ! _myflec_confirm "$_assume_yes" "Apply?"; then
 		echo "myflec update: aborted."
@@ -1367,8 +1377,9 @@ _myflec_hook_lines() {
 # deploy installed there (~/.bash_aliases, ~/.config), these are the ones
 # from before.
 _myflec_uninstall_replaced() {
-	local _d
-	for _d in "${XDG_STATE_HOME:-$HOME/.local/state}"/myflec-backup/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]; do
+	local _d _backups
+	_myflec_path _backups state myflec-backup
+	for _d in "$_backups"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]; do
 		[ -d "$_d" ] || continue
 		find "$_d" -path "$_d/.bashrc.d" -prune -o -type f -print | LC_ALL=C sort
 	done
@@ -1385,8 +1396,9 @@ _myflec_uninstall() {
 		;;
 	esac
 	local _live="$HOME/.bashrc.d" _top _hook_from _hook_to
-	local _cache="${XDG_CACHE_HOME:-$HOME/.cache}/myflec"
-	local _state="${XDG_STATE_HOME:-$HOME/.local/state}/myflec"
+	local _cache _state
+	_myflec_path _cache cache myflec
+	_myflec_path _state state myflec
 	# the entries MyFlec writes there; anything else stays
 	local -a _cache_items=(repo completions) _state_items=(deployed update-check update-check.tmp)
 
@@ -1451,7 +1463,7 @@ _myflec_uninstall() {
 
 	# The plan
 	local _backup
-	_backup="${XDG_STATE_HOME:-$HOME/.local/state}/myflec-backup/$(date +%F-%H%M%S)-uninstall"
+	_myflec_backup_path _backup -uninstall
 	echo "Uninstall MyFlec:"
 	echo ""
 	if [ "$_hook_to" -gt 0 ]; then
@@ -1514,13 +1526,12 @@ _myflec_uninstall() {
 		rm -f -- "$HOME/.bashrc.d/${_name:?}"
 	done
 	for _n in "${_cached[@]}"; do
-		rm -rf -- "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/${_n:?}"
+		rm -rf -- "${_cache:?}/${_n:?}"
 	done
 	for _n in "${_stated[@]}"; do
-		rm -f -- "${XDG_STATE_HOME:-$HOME/.local/state}/myflec/${_n:?}"
+		rm -f -- "${_state:?}/${_n:?}"
 	done
-	rmdir -- "$HOME/.bashrc.d" "${XDG_CACHE_HOME:-$HOME/.cache}/myflec" \
-		"${XDG_STATE_HOME:-$HOME/.local/state}/myflec" 2>/dev/null || true
+	rmdir -- "$HOME/.bashrc.d" "$_cache" "$_state" 2>/dev/null || true
 
 	echo ""
 	echo "myflec uninstall: done. Backup: $(_myflec_tilde "$_backup")"
