@@ -160,3 +160,30 @@ _upstream_one_change_ahead() {
     [ "${lines[0]}" = "myflec: unknown subcommand 'frobnicate'" ]
     [ "${lines[1]}" = "Run 'myflec help' for usage." ]
 }
+
+@test "version: offline for real, even when the cache lacks the installed commit" {
+    # a partial clone (blob:none, as _myflec_fetch makes it) taken before
+    # the installed commit reached upstream: git would fetch it on first use
+    local _dev="$TEST_SANDBOX/dev" _up="$TEST_SANDBOX/up.git" _cache _new
+    git init -q "$_dev"
+    git -C "$_dev" commit -q --allow-empty -m one
+    git -C "$_dev" tag -a v1.0.0 -m v1.0.0
+    git clone -q --bare "$_dev" "$_up"
+    git -C "$_up" config uploadpack.allowFilter true
+    _myflec_path _cache cache myflec/repo
+    git clone -q --bare --filter=blob:none "file://$_up" "$_cache"
+    git -C "$_dev" commit -q --allow-empty -m two
+    git -C "$_dev" push -q "$_up" HEAD:refs/heads/master HEAD:refs/heads/main 2>/dev/null
+    _new="$(git -C "$_dev" rev-parse HEAD)"
+    mkdir -p "$XDG_STATE_HOME/myflec"
+    echo "$_new" >"$XDG_STATE_HOME/myflec/deployed"
+    run fMyflec version
+    [ "$output" = "MyFlec ${_new:0:7}" ]
+    # nothing was fetched: the cache still lacks it
+    [[ "$(git -C "$_cache" rev-list --all)" != *"$_new"* ]]
+    # a commit it holds is still described
+    echo "$(git -C "$_dev" rev-parse HEAD~1)" >"$XDG_STATE_HOME/myflec/deployed"
+    set -o pipefail
+    run fMyflec version
+    [ "$output" = "MyFlec v1.0.0" ]
+}
