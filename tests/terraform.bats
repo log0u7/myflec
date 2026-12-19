@@ -51,7 +51,7 @@ SCRIPT
 
 @test "terraform: completes itself through its binary, and gets the tf aliases" {
     fake_self_completer terraform
-    run _in_module 'complete -p terraform; alias tfi tfp tfa tff tfv tfo; alias tf 2>/dev/null || echo "no tf"'
+    run _in_module 'complete -p terraform; alias tfi tfp tfa tff tfv tfo tf'
     [ "$status" -eq 0 ]
     [ "${lines[0]}" = "complete -C '$TEST_SANDBOX/bin/terraform' terraform" ]
     [ "${lines[1]}" = "alias tfi='terraform init'" ]
@@ -60,7 +60,7 @@ SCRIPT
     [ "${lines[4]}" = "alias tff='terraform fmt'" ]
     [ "${lines[5]}" = "alias tfv='terraform validate'" ]
     [ "${lines[6]}" = "alias tfo='terraform output'" ]
-    [ "${lines[7]}" = "no tf" ]
+    [ "${lines[7]}" = "alias tf='terraform'" ]
 }
 
 @test "terraform: the registered command completes a command line, as bash runs it" {
@@ -92,6 +92,7 @@ SCRIPT
     [ "${lines[10]}" = "alias tga='terragrunt apply'" ]
     [ "${lines[11]}" = "alias tgv='terragrunt validate'" ]
     [ "${lines[12]}" = "alias tgo='terragrunt output'" ]
-    # no tf, tt, tg (real commands) nor ttv, and no terraform aliases without terraform
+    # no tt, tg (real commands) nor ttv, and no terraform aliases (tf, tfi)
+    # without terraform
     [ "${lines[13]}" = end ]
 }

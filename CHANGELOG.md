@@ -71,8 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without editing `~/.bashrc`); the oh-my-zsh plugin aliases for init,
   plan, apply, fmt, validate and output: `tfi`, `tfp`, `tfa`, `tff`,
   `tfv`, `tfo`, then `tti`, `ttp`, `tta`, `ttf`, `ttval`, `tto` for tofu
-  and `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt. No `tf`, `tt` or
-  `tg`: TinyFugue, Treetop and TopGit ship those commands
+  and `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt. `tf` runs
+  terraform; no `tt` or `tg`: Treetop and TopGit ship those commands
 - The installer warns when `~/.bashrc` already sources every file of
   `~/.bashrc.d` (stock Fedora and RHEL loop), and README Troubleshooting
   explains the fix; README gains a Requirements section
