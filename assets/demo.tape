@@ -19,7 +19,8 @@ Set PlaybackSpeed 0.8
 
 # Bootstrap (hidden). The tools stay those of the real HOME (mise, the
 # bash-preexec copy); XDG and MyFlec overrides are dropped so nothing is
-# written outside the throwaway HOME. Then: a real install, the git identity
+# written outside the throwaway HOME, and CI too (set by GitHub Actions, it
+# turns the update check of myflec status off). Then: a real install, the git identity
 # templates (never deployed), a clone of this repo, a work repo, a backup
 # repo with two local push targets, and a first myflec status that fetches
 # the online copy, so the one on screen only refreshes it.
@@ -27,7 +28,7 @@ Hide
 Type@5ms `export DEMO_REPO="${GITHUB_WORKSPACE:-$PWD}" LC_ALL=C.UTF-8 MYFLEC_LANG=` Enter
 Type@5ms `export MISE_CONFIG_DIR="${MISE_CONFIG_DIR:-$HOME/.config/mise}" MISE_DATA_DIR="${MISE_DATA_DIR:-$HOME/.local/share/mise}"` Enter
 Type@5ms `export MISE_STATE_DIR="${MISE_STATE_DIR:-$HOME/.local/state/mise}" MISE_CACHE_DIR="${MISE_CACHE_DIR:-$HOME/.cache/mise}"` Enter
-Type@5ms "unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME MYFLEC_REPO MYFLEC_URL" Enter
+Type@5ms "unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME MYFLEC_REPO MYFLEC_URL CI" Enter
 Type@5ms `preexec="$HOME/.bash-preexec.sh"; export HOME="$(mktemp -d)"; cd` Enter
 Type@5ms `cp "$preexec" ~/ 2>/dev/null; bash "$DEMO_REPO/install.sh" -C "$DEMO_REPO" --yes >/dev/null 2>&1` Enter
 Type@5ms `ln -s "$DEMO_REPO/.gitconfig" ~/.gitconfig; ln -s "$DEMO_REPO/.gitconfig.d" ~/.gitconfig.d` Enter
