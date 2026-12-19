@@ -559,7 +559,7 @@ it refuses to run while `~/.dotfiles` exists.
 | Containers | `ctop`, `lazydocker`, `dive` | docker or podman |
 | Kubernetes | `kgp`, `kctx prod`, `kns team` | kubectl, kubectx, kubens |
 | Forges | `gh`, `glab` | GitHub / GitLab CLI |
-| Infrastructure as code | `tfp`, `ttp`, `tgp` (plan) | terraform, tofu, terragrunt |
+| Infrastructure as code | `tfp`, `tgp` (plan) | tofu or terraform, terragrunt |
 | Short man pages | `tldr tar` | tldr |
 | Enter a flake's dev shell | `nxd`, `nfu` (update) | nix |
 | Per-directory env | automatic on `cd` | direnv, mise, fnox |
@@ -648,10 +648,36 @@ expected: `most`, and optionally `docker` or `podman`, `byobu`,
   come from ble.sh's own fzf integration once the prompt is idle, and
   starship, direnv and fnox keep their hooks. A ble.sh you load yourself
   before MyFlec is left as is.
+- terraform and tofu: one set of `tf` aliases runs either, see
+  [Terraform or OpenTofu](#terraform-or-opentofu).
 - Docker and Podman both installed: Docker runs the zero-install tools,
   unless `MYFLEC_CONTAINER_ENGINE=podman`. Set it too when `docker` is
   Podman's emulation (podman-docker), so that Podman gets its own options.
   The `docker.bash` aliases (`d`, `dps`, `dco`...) need a `docker` command.
+
+### Terraform or OpenTofu
+
+OpenTofu is a drop-in replacement for Terraform, so the `tf` aliases (`tf`,
+`tfi`, `tfp`, `tfa`, `tff`, `tfv`, `tfo`) run one or the other. At each
+call, `tf` picks:
+
+1. `MYFLEC_TF`, when it is set: `terraform` or `tofu`;
+2. else the tool that initialized the project: its `.terraform.lock.hcl`
+   names where the providers came from (`registry.opentofu.org` for tofu,
+   `registry.terraform.io` for terraform), in the current directory or the
+   one `-chdir=` gives;
+3. else the one installed, tofu when both are.
+
+`tf version` tells which one runs. To prefer terraform everywhere, set it
+in `~/.bashrc`; for one project, in its `.envrc` (direnv) or `mise.toml`
+(`[env]`):
+
+```bash
+export MYFLEC_TF=terraform
+```
+
+Tab completion of `tf` follows the same choice. `terraform` and `tofu`
+stay available as they are. Terragrunt picks its own (`--tf-path`).
 
 ## Modules
 
@@ -692,7 +718,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
 | `ruby.bash` | gem and bundler aliases: `gein`, `geun`, `geli`, `be` (bundle exec), `bi`, `bu`, `bout`; the gem paths stay mise's (or the distribution's) |
 | `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`): `fSshKeygen <email>` generates an Ed25519 key, `fSshKeygen --rsa <email>` adds an RSA 4096 one; an existing key is never overwritten |
-| `terraform.bash` | terraform, tofu and terragrunt complete themselves (nothing runs at startup); `tf` (terraform), `tfi`, `tfp`, `tfa`, `tff`, `tfv`, `tfo` (init, plan, apply, fmt, validate, output), the same in `tt...` for tofu (`ttval`: validate) and `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt |
+| `terraform.bash` | terraform, tofu and terragrunt complete themselves (nothing runs at startup); `tf`, `tfi`, `tfp`, `tfa`, `tff`, `tfv`, `tfo` (init, plan, apply, fmt, validate, output) run tofu or terraform, see [Terraform or OpenTofu](#terraform-or-opentofu); `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt |
 | `vim.bash`, `byobu.bash`, `opencode.bash` | Editor, multiplexer, AI agent env |
 
 `.bash_aliases` is sourced by the stock Debian/Ubuntu `.bashrc` and kept
