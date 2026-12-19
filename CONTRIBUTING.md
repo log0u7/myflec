@@ -10,7 +10,8 @@ dotfiles collection, but suggestions, fixes, and improvements are welcome.
   loader), so a missing tool never breaks shell startup.
 - Reuse the shared helpers rather than copying their logic:
   `setup_tool_path` for PATH edits, `_myflec_docker_fallback` for
-  zero-install tools, `_dot_git` for the backup repo.
+  zero-install tools, `_myflec_completion` for the completion scripts
+  tools print, `_dot_git` for the backup repo.
 - Never commit secrets, private keys, real hostnames, or personal identities.
   The repository ships anonymized examples only.
 - Do not use the em dash character (U+2014). Prefer a colon, comma,
@@ -123,10 +124,11 @@ A shell where mise is activated finds them without it, but a mise shim
 breaks under the sandbox `$HOME` of the tests: keep `mise x --` for bats
 when your PATH goes through shims.
 
-Before opening a contribution, run a syntax check on every module:
+Before opening a contribution, run a syntax check on every module and
+shell file:
 
 ```bash
-for f in .bashrc.d/*.bash .bashrc.d/loader; do
+for f in .bashrc.d/*.bash .bashrc.d/loader install.sh .bash_aliases profile; do
     bash -n "$f" || echo "Syntax error: $f"
 done
 ```

@@ -14,7 +14,7 @@ diagnose (environment wiring, the backup and restore contracts).
 
 ## Checklist
 
-- [ ] `bash -n` and `shellcheck -x` pass (modules, `install.sh`, `.bash_aliases`)
+- [ ] `bash -n` and `shellcheck -x` pass (modules, `install.sh`, `.bash_aliases`, `profile`)
 - [ ] `bats --tap tests/` passes
 - [ ] Startup stays silent: `HOME=$PWD bash -c '. .bashrc.d/loader'`
 - [ ] `CHANGELOG.md` updated under `[Unreleased]`

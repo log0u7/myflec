@@ -215,8 +215,8 @@ padded, values read-only):
 MyFlec v1.0.0 (~/.bashrc.d)
 
 update          up to date
-modules         33 (7 cores, 26 tools)
-aliases         184 defined
+modules         43 (7 cores, 36 tools)
+aliases         224 defined
 agent           platform agent (SSH_AUTH_SOCK kept)
 dotfiles        ~/.dotfiles (3 push targets, clean)
 keysbackup      2 archives (last 2026-12-16)
@@ -253,9 +253,9 @@ MyFlec doctor (~/.bashrc.d)
 
 OK    hook            ~/.bashrc sources the loader
 WARN  version         v1.0.0, 3 change(s) available: myflec update
-OK    modules         the loader and 33 modules pass bash -n
+OK    modules         the loader and 43 modules pass bash -n
 INFO  disabled        opencode
-OK    tools           26 of 29 optional tools found
+OK    tools           43 of 46 optional tools found
 INFO  not installed   gitleaks (dotfiles), keychain (ssh), poetry (python)
 OK    mise            activated
 OK    PATH            ~/.local/bin on PATH
@@ -658,8 +658,8 @@ expected: `most`, and optionally `docker` or `podman`, `byobu`,
 The `profile` snippet in `~/.bashrc` sources `.bashrc.d/loader`, which loads
 core modules (`_*.bash`) then tool modules (`*.bash`), each in alphabetical
 order (`blesh.bash` first among the tools: ble.sh must be in place before
-the others hook into the line editor), then starts Starship. It first puts `~/.local/bin` and `~/bin` on
-`PATH` when they exist: in a login shell (SSH, `bash -l`), the stock
+the others hook into the line editor), then starts Starship. It first puts
+`~/.local/bin` and `~/bin` on `PATH` when they exist: in a login shell (SSH, `bash -l`), the stock
 `~/.profile` adds them only after running `~/.bashrc`, and the modules would
 miss the tools installed there, mise included.
 
@@ -692,7 +692,7 @@ lists them, and `MYFLEC_DEBUG=1` names them at startup.
 | `python`, `go`, `rust`, `nodejs` | Language aliases, fallback version managers when mise is absent |
 | `ruby.bash` | gem and bundler aliases: `gein`, `geun`, `geli`, `be` (bundle exec), `bi`, `bu`, `bout`; the gem paths stay mise's (or the distribution's) |
 | `ssh.bash` | SSH agent wiring (systemd socket, keychain), key generation (`sshkg`, `sshadd`): `fSshKeygen <email>` generates an Ed25519 key, `fSshKeygen --rsa <email>` adds an RSA 4096 one; an existing key is never overwritten |
-| `terraform.bash` | terraform, tofu and terragrunt complete themselves (nothing runs at startup); `tfi`, `tfp`, `tfa`, `tff`, `tfv`, `tfo` (init, plan, apply, fmt, validate, output), the same in `tt...` for tofu (`ttval`: validate) and `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt |
+| `terraform.bash` | terraform, tofu and terragrunt complete themselves (nothing runs at startup); `tf` (terraform), `tfi`, `tfp`, `tfa`, `tff`, `tfv`, `tfo` (init, plan, apply, fmt, validate, output), the same in `tt...` for tofu (`ttval`: validate) and `tgi`, `tgp`, `tga`, `tgv`, `tgo` for terragrunt |
 | `vim.bash`, `byobu.bash`, `opencode.bash` | Editor, multiplexer, AI agent env |
 
 `.bash_aliases` is sourced by the stock Debian/Ubuntu `.bashrc` and kept

@@ -18,10 +18,13 @@ MyFlec runs in every interactive shell and writes into `$HOME`. In scope:
 
 - the installer (`install.sh`, meant to be piped into bash) and the
   `myflec deploy` and `myflec update` paths, which write into `$HOME`;
+- `myflec uninstall`, which edits `~/.bashrc` and deletes files of
+  `~/.bashrc.d`, `~/.cache/myflec` and `~/.local/state/myflec`;
 - `myflec keys-restore`, which extracts an archive into `$HOME` (path
   traversal, members outside `~/.ssh`);
 - the backup commands (`myflec init`, `backup`, `restore`), which commit
-  and push files of `$HOME`;
+  and push files of `$HOME` (`myflec backup` stops on a gitleaks finding,
+  when gitleaks is installed);
 - anything that makes a module run untrusted input as code, leak a secret
   (into the shell history, a log, a commit), or widen file permissions.
 
@@ -32,8 +35,9 @@ the third-party tools MyFlec only wires (report those upstream).
 ## Hardening notes
 
 - Secrets are never committed: gitleaks runs in pre-commit and in CI, over
-  the whole history.
-- deploy, update and restore back up every file they overwrite, under
+  the whole history, and in `myflec backup` on the lines it commits.
+- deploy, update, restore and uninstall back up every file they overwrite
+  or remove, under
   `~/.local/state/myflec-backup/`; the identity templates stay out of every
   deploy (`myflec.exclude.lst`).
 - Downloads in CI are pinned by checksum.
