@@ -242,16 +242,23 @@ _myflec_check() {
 # record (empty when unknown); _version, its git describe by the online
 # cache, else by the local clone (the cache HEAD may be newer than what is
 # installed; empty when neither knows it); _pending, the change count of
-# the last update check of that commit (empty when none applies).
+# the last update check of that commit (empty when none applies); _checked,
+# when that check ran: its time today, else its date.
 _myflec_installed() {
-	local _state="${XDG_STATE_HOME:-$HOME/.local/state}/myflec" _src _b _h _n
-	_base="" _version="" _pending=""
+	local _state="${XDG_STATE_HOME:-$HOME/.local/state}/myflec" _src _b _h _n _day
+	_base="" _version="" _pending="" _checked=""
 	[ -r "$_state/deployed" ] && _base="$(<"$_state/deployed")"
 	[ -n "$_base" ] || return 0
 	if [ -r "$_state/update-check" ]; then
 		read -r _b _h _n <"$_state/update-check" 2>/dev/null || true
 		if [ "${_b:-}" = "$_base" ] && [ "${_n:-}" -ge 0 ] 2>/dev/null; then
 			_pending="$_n"
+			_day="$(date -r "$_state/update-check" +%F 2>/dev/null)"
+			if [ "$_day" = "$(date +%F)" ]; then
+				_checked="$(date -r "$_state/update-check" +%H:%M 2>/dev/null)"
+			else
+				_checked="$_day"
+			fi
 		fi
 	fi
 	for _src in "${XDG_CACHE_HOME:-$HOME/.cache}/myflec/repo" "${MYFLEC_REPO:-}"; do
@@ -267,11 +274,21 @@ _myflec_status() {
 	local _f _name _kind _core=0 _tools=0
 	local _total_aliases=${#_MYFLEC_ALIASES[@]}
 
-	# update: the installed commit vs the background update check
-	local _base _version _pending _update="up to date"
+	# update: the installed commit vs the background update check, which
+	# runs at most once a day: say when, and never claim "up to date"
+	# without a check of the installed version
+	local _base _version _pending _checked _update
 	_myflec_installed
-	if [ "${_pending:-0}" -gt 0 ]; then
+	if [ -z "$_base" ]; then
+		_update="unknown, run: myflec update"
+	elif [ "${_pending:-0}" -gt 0 ]; then
 		_update="$_pending change(s) available, run: myflec update"
+	elif [ -n "$_pending" ]; then
+		_update="up to date (checked ${_checked:-?})"
+	elif [ -n "${MYFLEC_NO_UPDATE_CHECK:-}${CI:-}${MYFLEC_REPO:-}" ]; then
+		_update="check off, run: myflec update"
+	else
+		_update="not checked yet, run: myflec update"
 	fi
 
 	# agent: the cascade resolution (ssh.bash)
@@ -602,10 +619,20 @@ _myflec_confirm() {
 	esac
 }
 
-# Record the commit now installed: the base of the next update
+# Record the commit now installed: the base of the next update. The last
+# update check was about the version installed before: the online cache,
+# just fetched, makes the new one the latest (nothing pending, checked
+# now); after a local clone (_local, caller's scope), the next shell
+# checks again.
 _myflec_record() {
-	local _state="${XDG_STATE_HOME:-$HOME/.local/state}/myflec/deployed"
-	mkdir -p "${_state%/*}" && git -C "$_repo" rev-parse HEAD >"$_state"
+	local _dir="${XDG_STATE_HOME:-$HOME/.local/state}/myflec" _head
+	mkdir -p "$_dir" && _head="$(git -C "$_repo" rev-parse HEAD)" &&
+		printf '%s\n' "$_head" >"$_dir/deployed" || return 1
+	if [ "${_local:-0}" -eq 0 ]; then
+		printf '%s %s 0\n' "$_head" "$_head" >"$_dir/update-check"
+	else
+		rm -f "$_dir/update-check"
+	fi
 }
 
 # ---- deploy ---------------------------------------------------------------
@@ -775,7 +802,7 @@ _myflec_doctor_hook() {
 
 # version: the installed commit, against the last update check
 _myflec_doctor_version() {
-	local _base _version _pending _v
+	local _base _version _pending _checked _v
 	_myflec_installed
 	if [ -z "$_base" ]; then
 		_myflec_check WARN version "unknown: no deploy or update recorded it" \

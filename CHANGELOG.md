@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `myflec status` said `up to date` after an update, until the next day:
+  the last update check covered the version installed before, and status
+  read "no check" as "up to date". `myflec update` and `myflec deploy` now
+  record the version they install as checked (from a local clone, the
+  next shell checks again), and status says when the check ran
+  (`up to date (checked 09:44)`), `not checked yet` when no check covers
+  the installed version, and `unknown` before the first deploy or update
+
 ## [0.11.0] - 2026-12-19
 
 ### Added
