@@ -668,6 +668,12 @@ call, `tf` picks:
    one `-chdir=` gives;
 3. else the one installed, tofu when both are.
 
+A project gets its lock file from its first `init`: until then, `tfi`
+runs the third choice, and the lock file it writes settles the next ones.
+To start a project with terraform while tofu is installed too, run
+`MYFLEC_TF=terraform tfi` once. A lock file that names a tool missing
+from this machine is skipped, as if there were none.
+
 `tf version` tells which one runs. To prefer terraform everywhere, set it
 in `~/.bashrc`; for one project, in its `.envrc` (direnv) or `mise.toml`
 (`[env]`):
