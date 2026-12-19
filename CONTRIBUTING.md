@@ -96,6 +96,13 @@ tag goes on the commit that the merge creates.
 5. Check that each forge has the tag and that GitLab `main` matches GitHub:
    the installer and `myflec update` fall back to GitLab when GitHub is
    unreachable.
+6. Publish the GitHub release of the tag, its notes the version's section
+   of `CHANGELOG.md` (the page lists releases, not bare tags):
+
+   ```bash
+   awk '/^## \[X.Y.Z\]/ { f = 1; next } /^## \[/ { f = 0 } f' CHANGELOG.md >notes.md
+   gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file notes.md --latest
+   ```
 
 The demo workflow (`.github/workflows/demo.yml`) never pushes to `main`,
 so it never races with a release. When `assets/demo.tape` changes on
