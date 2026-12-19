@@ -10,7 +10,7 @@ This file is the durable, agent-facing context.
   - Core modules are prefixed with `_` and load first, alphabetically.
   - Tool modules load next, alphabetically, `blesh.bash` (ble.sh) first.
   - `_myflec.bash` provides the `myflec` command, the single user-facing
-    entry point: `status`, `reload [--full]`, `enable|disable <module>...`,
+    entry point: `status`, `version`, `reload [--full]`, `enable|disable <module>...`,
     `deploy`, `update`, `uninstall`, and the backup
     commands `init`, `add`, `rm`, `submodule [add|update]`, `backup`, `restore`, `sync`, `changes`,
     `files`, `remote [add|rm]`, plus `keys-backup` and `keys-restore`
