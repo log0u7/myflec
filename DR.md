@@ -45,8 +45,10 @@ keys-backup seals ~/.ssh with age, to the recipient configured in
 
 Copy the "# public key: age1..." line from the key file into
 KEYSBACKUP_RECIPIENT. The private key must never be committed and must
-never leave the machine in the clear - which is why it needs an
-off-machine copy (next section).
+never leave the machine in the clear. Its off-machine copy is not a
+password manager or a printout: it is the cross-host exchange itself
+(next section) - the key, sealed to another machine's recipient, lives
+there.
 
 Use the classic age 1.1.x binary. Newer age releases (1.4+) produce
 post-quantum recipients that older age builds cannot parse; a standard
@@ -77,6 +79,15 @@ Recovery, machine A lost:
      and myflec keys-restore <archive> to get A's SSH keys back.
   3. Re-seal a fresh age keypair for the replacement machine and
      re-run the exchange so the DR chain stays closed.
+
+## Scaling: a quorum of hosts
+
+The two-host exchange extends to a small quorum (3-5 machines): every
+host seals its private key to every other host's recipient and stores
+what it receives in its keys-backup archive directory. The recovery
+procedure is identical on any surviving host. The only unrecoverable
+scenario is losing every quorum machine at once - size the quorum to
+make that impossible.
 
 ## Internals
 

@@ -13,7 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   convention (dotfiles-<hostname>), the per-machine age keypair, and the
   cross-host exchange of the decryption keys (each machine holds the
   other's key sealed to its own recipient). Whitelisted in .gitignore
-  and excluded from the rsync deploy; README links to it.
+  and excluded from the rsync deploy; README links to it. Includes the
+  quorum scaling note (3-5 hosts) and the age 1.1.x recipient
+  compatibility guidance.
 
 
 ## [0.12.1] - 2026-12-19
