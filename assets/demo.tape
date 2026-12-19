@@ -53,7 +53,7 @@ Sleep 300ms
 # 2. myflec version, then status: the state at a glance, the update line
 # checked online at once
 Type "myflec version" Enter
-Sleep 1s
+Sleep 1500ms
 Type "myflec status" Enter
 Sleep 4s
 Ctrl+l
