@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `myflec version` (also `--version`, `-V`): the installed version, the
   `git describe` of the commit the last deploy or update recorded, without
   going online; status 1 when no deploy or update recorded one
+- bats suite: 214 tests. New: every tool module stays silent and defines
+  nothing without its tools (the exceptions named, with their reason);
+  the AGENTS.md rules no test held (bat never takes `cat`, `GIT_PAGER`
+  only with delta, fnox before direnv, `dot` only with the backup repo);
+  `extract`, `mkcd`, `calc` and `searchhosts`; `myflec files`, `help`, an
+  unknown subcommand; the startup update notice; the loader's helpers
 
 ### Fixed
 
