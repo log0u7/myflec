@@ -203,6 +203,7 @@ rm -rf ~/.bashrc.d ~/.cache/myflec ~/.local/state/myflec
 | `myflec remote [add\|rm <url>]` | List, add or remove push targets |
 | `myflec keys-backup [message]` | Seal `~/.ssh` in an age archive, commit and push it |
 | `myflec keys-restore <archive> [--force]` | Decrypt a keys archive into `$HOME` |
+| `myflec version` | The installed version, offline (`--version`, `-V`) |
 | `myflec help` | Show help |
 
 `myflec` completes with Tab: subcommands, flags, module names for `enable`

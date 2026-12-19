@@ -28,6 +28,7 @@
 #   myflec remote [add|rm <url>]    -> list, add or remove push targets
 #   myflec keys-backup [message]    -> seal ~/.ssh in an age archive, commit, push
 #   myflec keys-restore <archive>   -> decrypt a keys archive into $HOME
+#   myflec version                  -> the installed version (offline)
 #   myflec help                     -> show help
 #
 # Internals:
@@ -121,6 +122,13 @@ fMyflec() {
 		shift
 		_keysbackup_extract "$@"
 		;;
+	version | --version | -V)
+		if [ $# -gt 1 ]; then
+			_myflec_need 0 1 version
+			return 1
+		fi
+		_myflec_version
+		;;
 	help | --help | -h | "")
 		_myflec_help
 		;;
@@ -184,6 +192,7 @@ SSH keys (age-encrypted archive of ~/.ssh):
                           Decrypt and extract a keys archive into $HOME
                           (existing files kept without --force)
 
+  version                 The installed version (git describe of its commit)
   help                    Show this help
 
 Notes:
@@ -267,6 +276,18 @@ _myflec_installed() {
 		fi
 	done
 	return 0
+}
+
+# myflec version: the installed version, offline (no fetch): the git
+# describe of the commit deploy or update recorded, else its short hash
+_myflec_version() {
+	local _base _version _pending _checked
+	_myflec_installed
+	if [ -z "$_base" ]; then
+		echo "myflec: version unknown, no deploy or update recorded it (myflec update records it)" >&2
+		return 1
+	fi
+	echo "MyFlec ${_version:-${_base:0:7}}"
 }
 
 _myflec_status() {

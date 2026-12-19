@@ -115,3 +115,38 @@ _upstream_one_change_ahead() {
     run fMyflec status
     [ "${lines[1]}" = "update          unknown, run: myflec update" ]
 }
+
+@test "version: the installed version, offline, as status names it" {
+    local _src="$TEST_SANDBOX/src" _installed
+    git init -q "$_src"
+    git -C "$_src" commit -q --allow-empty -m one
+    git -C "$_src" tag -a v9.9.9 -m v9.9.9
+    _installed="$(git -C "$_src" rev-parse HEAD)"
+    git -C "$_src" commit -q --allow-empty -m two
+    git clone -q --bare "$_src" "$XDG_CACHE_HOME/myflec/repo"
+    mkdir -p "$XDG_STATE_HOME/myflec"
+    echo "$_installed" >"$XDG_STATE_HOME/myflec/deployed"
+    # no mirror is asked: an unreachable one changes nothing
+    MYFLEC_URL="$TEST_SANDBOX/nowhere.git" run fMyflec version
+    [ "$status" -eq 0 ]
+    [ "$output" = "MyFlec v9.9.9" ]
+    run fMyflec --version
+    [ "$output" = "MyFlec v9.9.9" ]
+    run fMyflec -V
+    [ "$output" = "MyFlec v9.9.9" ]
+    # a commit the cache does not describe: its short hash
+    echo 0123456789abcdef0123456789abcdef01234567 >"$XDG_STATE_HOME/myflec/deployed"
+    run fMyflec version
+    [ "$output" = "MyFlec 0123456" ]
+}
+
+@test "version: unknown before the first deploy or update; no argument taken" {
+    run fMyflec version
+    [ "$status" -eq 1 ]
+    [ "$output" = "myflec: version unknown, no deploy or update recorded it (myflec update records it)" ]
+    mkdir -p "$XDG_STATE_HOME/myflec"
+    echo 0123456789abcdef0123456789abcdef01234567 >"$XDG_STATE_HOME/myflec/deployed"
+    run fMyflec version --full
+    [ "$status" -eq 1 ]
+    [ "$output" = "Usage: myflec version" ]
+}
