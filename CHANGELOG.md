@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
+### Added
+
+- The `blesh.bash` header gives the README install of ble.sh as one line
+  (same build, same SHA256, kept in step by `tests/blesh-pin.bats`)
+
 ### Changed
 
 - **Breaking**: terraform.bash has one set of aliases for terraform and
@@ -709,7 +716,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git identities and searchhost function
 - Various typos
 
-[Unreleased]: https://github.com/log0u7/myflec/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/log0u7/myflec/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/log0u7/myflec/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/log0u7/myflec/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/log0u7/myflec/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/log0u7/myflec/compare/v0.8.0...v0.9.0
