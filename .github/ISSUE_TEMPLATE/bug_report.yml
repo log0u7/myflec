@@ -24,8 +24,8 @@ body:
     id: version
     attributes:
       label: Version tested
-      description: Example `1.0.0` or `main@<commit>`
-      placeholder: 1.0.0
+      description: Example `0.10.0` or `main@<commit>`
+      placeholder: 0.10.0
     validations:
       required: true
 
