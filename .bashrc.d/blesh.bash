@@ -5,8 +5,11 @@
 # Purpose: replace readline with ble.sh in interactive shells, when it is
 # installed. MyFlec never downloads it.
 #
-# Usage: install the ble.sh build README pins (Tools), then open a new
-# shell. Its own settings go in ~/.blerc. Turn it off: myflec disable blesh
+# Usage: install the ble.sh build MyFlec is tested with (README, Tools),
+# checked by its SHA256, into ~/.local/share/blesh, then open a new shell:
+#   (cd "$(mktemp -d)" && curl -fsSLo ble.tar.xz https://github.com/akinomyoga/ble.sh/releases/download/nightly/ble-nightly-20261031%2B1529427.tar.xz && echo "d80197ac0733872d1795134df8cd252d07f49813996312da0e40827e9abc451c  ble.tar.xz" | sha256sum -c - && tar -xJf ble.tar.xz --strip-components=1 && bash ble.sh --install ~/.local/share)
+# Nothing to add to ~/.bashrc. Its own settings go in ~/.blerc. Turn it
+# off: myflec disable blesh; remove it: rm -rf ~/.local/share/blesh
 #
 # Internals: the loader sources this module right after the core modules,
 # before the other tool modules: atuin, the fzf bindings and starship find
