@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- ble.sh starts with readable defaults: the first shell that loads ble.sh
+  without a `~/.blerc` (nor `~/.config/blesh/init.sh`) writes one from
+  `~/.bashrc.d/blerc.default` (tokyonight scheme, `ls` colors for
+  filenames, no `[ble: exit N]` or elapsed-time lines, shared history,
+  visual bell). The file is yours to edit and is never replaced.
+
 ## [0.12.2] - 2026-12-19
 
 ### Added

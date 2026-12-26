@@ -1,0 +1,31 @@
+# ~/.blerc - ble.sh settings, read by ble.sh when it loads.
+#
+# MyFlec wrote this file from ~/.bashrc.d/blerc.default the first time
+# ble.sh loaded without a ~/.blerc (or ~/.config/blesh/init.sh). It is
+# yours now: edit it freely, MyFlec never replaces it. Delete it to get the
+# current default back at the next shell. Reference: the bleopt and
+# ble-face sections of the ble.sh manual
+# (https://github.com/akinomyoga/ble.sh/wiki).
+
+# --- Look ---------------------------------------------------------------------
+# Color scheme. Others shipped with ble.sh: default, catppuccin_mocha,
+# dracula, rosepine_moon, rosepine_dawn, base16 (the terminal's 16 colors).
+bleopt color_scheme=tokyonight
+
+# Filenames on the command line in the colors ls uses
+bleopt filename_ls_colors="$LS_COLORS"
+
+# --- Markers after a command --------------------------------------------------
+# Output without a final newline: a discreet mark instead of [ble: EOF]
+bleopt prompt_eol_mark='⏎'
+# No "[ble: exit N]" line after a failing command ($? and the prompt show it)
+bleopt exec_errexit_mark=
+# No "[ble: elapsed ...]" line: the starship prompt shows the duration
+bleopt exec_elapsed_mark=
+
+# --- Behavior -----------------------------------------------------------------
+# History shared live between the open shells (terminals, byobu panes)
+bleopt history_share=1
+
+# Visual bell instead of the audible one
+bleopt edit_bell=vbell

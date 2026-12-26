@@ -620,7 +620,12 @@ integration.
 )
 ```
 
-Its settings go in `~/.blerc`; `myflec disable blesh` turns it off.
+Its settings go in `~/.blerc`. The first shell that loads ble.sh without
+one (nor `~/.config/blesh/init.sh`) writes it from `~/.bashrc.d/blerc.default`:
+the tokyonight color scheme, `ls` colors for filenames, no `[ble: exit N]`
+or elapsed-time lines (the prompt shows both), shared history and a visual
+bell. It is yours from then on, never replaced; delete it to get the
+current default back. `myflec disable blesh` turns ble.sh off.
 
 [starship](https://starship.rs/), the prompt, needs a Nerd Font. Also
 expected: `most`, and optionally `docker` or `podman`, `byobu`,
