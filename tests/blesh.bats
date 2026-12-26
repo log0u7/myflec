@@ -177,3 +177,34 @@ echo "after reloads" >>"$HOME/ble.log"' >/dev/null
     _pty_shell '' >/dev/null
     ! grep -q '^source ' "$LOG"
 }
+
+@test "blesh: a first shell with ble.sh gets an editable ~/.blerc from the default" {
+    _pty_shell '' >/dev/null
+    [ -f "$HOME/.blerc" ]
+    diff "$REPO/.bashrc.d/blerc.default" "$HOME/.blerc"
+}
+
+@test "blesh: your ~/.blerc or ~/.config/blesh/init.sh is never replaced" {
+    echo 'bleopt color_scheme=mine' >"$HOME/.blerc"
+    _pty_shell '' >/dev/null
+    [ "$(cat "$HOME/.blerc")" = 'bleopt color_scheme=mine' ]
+    rm "$HOME/.blerc"
+    mkdir -p "$HOME/.config/blesh"
+    echo '# mine' >"$HOME/.config/blesh/init.sh"
+    _pty_shell '' >/dev/null
+    [ ! -e "$HOME/.blerc" ]
+    [ "$(cat "$HOME/.config/blesh/init.sh")" = '# mine' ]
+}
+
+@test "blesh: no ble.sh, or no terminal, no ~/.blerc" {
+    mv "$HOME/.local/share/blesh" "$HOME/.local/share/blesh.off"
+    [ ! -e /usr/local/share/blesh/ble.sh ] && [ ! -e /usr/share/blesh/ble.sh ] ||
+        skip "a system ble.sh is installed"
+    _pty_shell '' >/dev/null
+    [ ! -e "$HOME/.blerc" ]
+    mv "$HOME/.local/share/blesh.off" "$HOME/.local/share/blesh"
+    printf '%s\n' '. "$HOME/.bashrc.d/loader"' exit |
+        env -i HOME="$HOME" PATH="$TEST_SANDBOX/bin:$TEST_SANDBOX/sys" TERM=xterm MYFLEC_LANG= \
+            MYFLEC_NO_UPDATE_CHECK=1 "$BASH" --norc --noprofile -i >/dev/null 2>&1
+    [ ! -e "$HOME/.blerc" ]
+}
